@@ -13,7 +13,7 @@ function placeAdventureBomb(){
  runtime.armedBombs.push({g,ring,left:BOMB_FUSE,x:start.x,z:start.z,y:start.y,start,heading,age:0,landed:false});runtime.adventureInventory.bombs--;runtime.stopFishing();runtime.notice('💣 Бросок! 4 секунды до взрыва — уходи из круга.');runtime.hud();return true;
 }
 
-function refreshBlastSurface(){const pos=runtime.surfaceGeometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setZ(i,runtime.groundSurfaceHeightAt(pos.getX(i),-pos.getY(i)));pos.needsUpdate=true;runtime.surfaceGeometry.computeVertexNormals();runtime.surfaceGeometry.computeBoundingSphere();for(const road of [runtime.roadSurface,runtime.roadEdge]){const vertices=road.geometry.attributes.position;for(let i=0;i<vertices.count;i++)vertices.setY(i,road.userData.roadLift-runtime.blastTerrain.depression(runtime.level,vertices.getX(i),vertices.getZ(i)));vertices.needsUpdate=true;road.geometry.computeVertexNormals();road.geometry.computeBoundingSphere();}runtime.syncMeadowGrass();}
+function refreshBlastSurface(){const pos=runtime.surfaceGeometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setZ(i,runtime.groundSurfaceHeightAt(pos.getX(i),-pos.getY(i)));pos.needsUpdate=true;runtime.surfaceGeometry.computeVertexNormals();runtime.surfaceGeometry.computeBoundingSphere();runtime.refreshRoadSurface();runtime.syncMeadowGrass();}
 
 
 function explodeAdventureBomb(b){

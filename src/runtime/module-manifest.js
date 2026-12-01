@@ -320,6 +320,8 @@ export const GAME_MODULES=[
       "lakeAbyss"
     ],
     "dependencies": [
+      "roadClearForRadius",
+      "rockShape",
       "boundaryDecor",
       "houseObjects",
       "mats",
@@ -673,6 +675,7 @@ export const GAME_MODULES=[
     "name": "terrain",
     "path": "src/runtime/terrain.js",
     "owns": [
+      "refreshRoadSurface",
       "terrainHeightAt",
       "groundSurfaceHeightAt",
       "rebuildWorldSurface",
@@ -683,6 +686,10 @@ export const GAME_MODULES=[
       "updateRiverFlow"
     ],
     "dependencies": [
+      "roadSurface",
+      "roadEdge",
+      "roadClearForRadius",
+      "forestGround",
       "blastTerrain",
       "currentSeason",
       "grassBlades",
@@ -1029,6 +1036,7 @@ export const GAME_MODULES=[
       "wetLast"
     ],
     "dependencies": [
+      "roadClearForRadius",
       "addChristmasTree",
       "addSpringFlowers",
       "addWinterRoadBorders",
@@ -1782,6 +1790,7 @@ export const GAME_MODULES=[
       "resetAdventureItems"
     ],
     "dependencies": [
+      "refreshRoadSurface",
       "adventureCollected",
       "adventureDestroyed",
       "adventureInventory",
@@ -2069,6 +2078,7 @@ export const GAME_MODULES=[
       "updateLocationExit"
     ],
     "dependencies": [
+      "roadClearForRadius",
       "boarFormTime",
       "bossBattleImpact",
       "boundaryDecor",
@@ -2975,6 +2985,7 @@ export const GAME_MODULES=[
       "appleOutsideOwnTrunk"
     ],
     "dependencies": [
+      "roadClearForRadius",
       "level",
       "treeBranchMeshes",
       "treeObjects",

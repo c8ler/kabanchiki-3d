@@ -23,7 +23,7 @@ for(const engine of [chromium,webkit]){
   await page.evaluate(async()=>{await navigator.serviceWorker.ready});await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:60000});
   assert.equal(await page.title(),'Кабанчики 3D 0.705');
   assert.equal(await page.locator('#versionSecret').textContent(),'0.705');
-  const cached=await page.evaluate(async()=>{const cache=await caches.open('kabanchiki-pwa-v235');return (await cache.keys()).map(r=>r.url)});
+  const cached=await page.evaluate(async()=>{const cache=await caches.open('kabanchiki-pwa-v236');return (await cache.keys()).map(r=>r.url)});
   assert.ok(cached.filter(url=>url.includes('/src/runtime/')).length>=73);
   assert.equal(cached.some(url=>url.includes('/src/qa/')),false);
   await stopServer(server);await page.reload({waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!document.getElementById('loadingScreen'),null,{timeout:120000});

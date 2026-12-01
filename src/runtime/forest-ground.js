@@ -1,19 +1,16 @@
 import * as THREE from "../../vendor/three/three.module.min.js";
-import { riverDepthAt, onRiverBridge, lakeInletDepthAt, lakeDepth } from "../world-surface.js?v=222";
+import { riverDepthAt, onRiverBridge, lakeInletDepthAt, lakeDepth, roadCenterAt, roadHalfWidthAt } from "../world-surface.js?v=222";
 import { AdaptiveQuality } from "../adaptive-quality.js?v=222";
 
 // Owns 36 bindings. See docs/architecture.md for startup order.
 export function createModule(runtime){
  let ground,forestGround,mossMat,darkGrassMat,pathEdgeMat,pebbleMat,roadEdge,roadSurface,forestVisual,grassBladeGeo,grassBladeMat,grassCount,grassBlades,grassDummy,meadowGrassRoot,meadowGrassGeo,meadowGrassMat,summerGrassTexture,autumnGrassTexture,meadowGrassCount,meadowGrass,meadowDummy,meadowSeeds,meadowActiveCount,meadowGrassFraction,graphicsParticleFactor,graphicsCloudFactor,adaptiveGraphics;
 
-// v117: the central road is reserved for traversal. Solid rocks/mountains/lair props must stay outside its visible width.
-function roadHalfWidthAt(z){return 2.2+Math.sin(z*.18)*.21+Math.sin(z*.51)*.09}
-
-function roadClearForRadius(x,z,r=.4,margin=.18){return Math.abs(x)>roadHalfWidthAt(z)+r+margin}
+function roadClearForRadius(x,z,r=.4,margin=.18){return Math.abs(x-roadCenterAt(runtime.level,z))>roadHalfWidthAt(z)+r+margin}
 
 function safeSolidScenerySpot(radius,max=40){for(let tries=0;tries<120;tries++){const x=runtime.rand(-max,max),z=runtime.rand(-max,max);if(roadClearForRadius(x,z,radius))return [x,z]}return [Math.random()<.5?-max:max,runtime.rand(-max,max)]}
 
-function roadRibbon(extra,y,material){const vertices=[],indices=[],columns=8;for(let i=0;i<=96;i++){const z=-48+i,w=roadHalfWidthAt(z)+extra;for(let col=0;col<=columns;col++)vertices.push(-w+2*w*col/columns,y,z);if(i<96)for(let col=0;col<columns;col++){const j=i*(columns+1)+col;indices.push(j,j+columns+1,j+1,j+1,j+columns+1,j+columns+2)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(vertices.flatMap((v,i)=>i%3===0?[v*.4,vertices[i+2]*.4]:[]),2));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.userData.roadLift=y;m.receiveShadow=!runtime.mobile;runtime.scene.add(m);return m}
+function roadRibbon(extra,y,material){const vertices=[],indices=[],columns=8;for(let i=0;i<=96;i++){const z=-48+i,w=roadHalfWidthAt(z)+extra;for(let col=0;col<=columns;col++)vertices.push(-w+2*w*col/columns,y,z);if(i<96)for(let col=0;col<columns;col++){const j=i*(columns+1)+col;indices.push(j,j+columns+1,j+1,j+1,j+columns+1,j+columns+2)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(vertices.flatMap((v,i)=>i%3===0?[v*.4,vertices[i+2]*.4]:[]),2));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.userData.roadLift=y;m.userData.roadExtra=extra;m.userData.roadColumns=columns;m.receiveShadow=!runtime.mobile;runtime.scene.add(m);return m}
 
 function makeGrassTexture(palette=['#b8df83','#a9d476','#c9e795','#dbefa9']){const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');x.clearRect(0,0,16,16);const cols=palette;for(let i=0;i<18;i++){x.fillStyle=cols[i%cols.length];const bx=1+(i*7)%14,w=i%4===0?2:1,top=2+(i*5)%8;x.fillRect(bx,top,w,15-top);if(i%3===0)x.fillRect(Math.max(0,bx-1),top+3,3,2)}const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t}
 
@@ -25,7 +22,7 @@ function syncMeadowGrass(){
  const houses=runtime.level===3?runtime.houseObjects.filter(h=>h.visible).map(h=>new THREE.Box3().setFromObject(h)):[];
  const matrix=new THREE.Matrix4(),tint=new THREE.Color();meadowActiveCount=0;
  for(let i=0;i<meadowSeeds.length;i++){matrix.copy(meadowSeeds[i]);const x=matrix.elements[12],z=matrix.elements[14];
-  if(Math.abs(x)<roadHalfWidthAt(z)+.4)continue;
+  if(!roadClearForRadius(x,z,.4))continue;
   if(runtime.level===3&&x>-29.3&&x<-5.7&&Math.abs(z-31.5)<1.4)continue;
   if(runtime.level===7&&runtime.lakeDepthAt(x,z)>0)continue;
   if(runtime.level===2&&(lakeDepth(x,z)>0||lakeInletDepthAt(x,z)>0))continue;

@@ -8,7 +8,7 @@ function prepareOpeningClearing(){
  const inRoute=(x,z)=>Math.abs(x)<9&&z>-43&&z<29;
  for(const tree of runtime.treeObjects)if(inRoute(tree.position.x,tree.position.z))tree.visible=false;
  for(const [x,z,,mesh] of runtime.rockPositions)if(inRoute(x,z))mesh.visible=false;
- for(const log of runtime.logObstacles)if(inRoute(log.x,log.z))log.g.visible=false;
+ for(const log of runtime.logObstacles)if(inRoute(log.x,log.z)||!runtime.roadClearForRadius(log.x,log.z,log.len/2+log.r,1.4))log.g.visible=false;
  // Clear both rows of border scenery so the trail visibly continues beyond the map.
  for(const decor of runtime.boundaryDecor)if(Math.abs(decor.position.x)<10&&decor.position.z<-40)decor.visible=false;
  const log=runtime.logObstacles[0];if(log){log.x=0;log.z=5;log.len=3.4;log.yaw=0;log.g.position.set(0,.13,5);log.g.visible=true;log.mesh.scale.y=3.4;log.mesh.rotation.y=0;log.top=.13+log.r;}

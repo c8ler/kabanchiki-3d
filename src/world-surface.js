@@ -9,25 +9,61 @@ export function riverDepthAt(x, z) {
   return Math.abs(x - 28) < 3 ? Math.min(.2, depth) : depth;
 }
 const smooth = n => { n = Math.max(0, Math.min(1, n)); return n * n * (3 - 2 * n); };
+// Each bend tapers to zero at both ends, keeping spawn points and crossings aligned.
+const ROUTE_SECTIONS = [
+  [],
+  [[-30, -9, 8, 2.4], [10, 24, 5, 1.4]],
+  [[-30, -5, 9.5, 3.2], [-5, 15, 5, 1.2], [15, 34, -6.5, 2.1]],
+  [[-30, -9, -8, 2.1], [-9, 12, 8.5, 3], [12, 32, -6, 1.5]],
+  [[-30, -22, 2.8, .65], [-4, 14, -6.5, 2.1], [14, 33, 8.5, 2.8]],
+  [[-30, -10, -10.5, 4.2], [-10, 12, 10.5, 4.5], [12, 33, -9, 3.5]],
+  [[-15, 7, 9, 2.4], [7, 32, -10, 3.2]]
+];
+
+function routeSection(level, z) {
+  return ROUTE_SECTIONS[level]?.find(([start, end]) => z > start && z < end);
+}
+
+function bendProgress(z, start, end) {
+  return Math.sin(Math.PI * (z - start) / (end - start)) ** 2;
+}
+
+export function roadCenterAt(level, z) {
+  const section = routeSection(level, z);
+  return section ? section[2] * bendProgress(z, section[0], section[1]) : 0;
+}
+
+export function roadHalfWidthAt(z) {
+  return 2.2 + Math.sin(z * .18) * .21 + Math.sin(z * .51) * .09;
+}
+
 export class WorldSurface {
   constructor(level, zones = [], basins = []) { this.level = level; this.zones = zones; this.basins = basins; }
   height(x, z) {
-    if ((z < -30 && Math.abs(x) < 7) || Math.abs(x) < 3.5 || Math.abs(x) > 46 || Math.abs(z) > 46) return 0;
-    
-    
-    let weight = smooth((Math.abs(x) - 3.5) / 2);
-    if (this.level === 2) {weight = Math.min(weight, smooth((lakeRadiusAt(x,z) - 17) / 2));if(x<=-20)weight=Math.min(weight,smooth((Math.abs(z-lakeInletCenterAt(x))-6.4)/2));}
-    if (this.level === 4) weight = Math.min(weight, smooth((Math.abs(z - riverCenterAt(x)) - 6.4) / 2));
-    for (const q of this.zones) {
-      weight = Math.min(weight, smooth((Math.hypot(x - q.x, z - q.z) - q.r) / 2));
-      if (weight === 0) return 0;
+    if ((z < -30 && Math.abs(x) < 7) || Math.abs(x) > 46 || Math.abs(z) > 46) return 0;
+
+    const section = routeSection(this.level, z);
+    const progress = section ? bendProgress(z, section[0], section[1]) : 0;
+    const distance = Math.abs(x - (section ? section[2] * progress : 0));
+    const roadWeight = smooth((distance - 3.5) / 2);
+    let foundationWeight = 1;
+    if (this.level === 2) {
+      foundationWeight = smooth((lakeRadiusAt(x, z) - 17) / 2);
+      if (x <= -20) foundationWeight = Math.min(foundationWeight, smooth((Math.abs(z - lakeInletCenterAt(x)) - 6.4) / 2));
     }
+    if (this.level === 4) foundationWeight = smooth((Math.abs(z - riverCenterAt(x)) - 6.4) / 2);
+    for (const q of this.zones) {
+      foundationWeight = Math.min(foundationWeight, smooth((Math.hypot(x - q.x, z - q.z) - q.r) / 4));
+      if (foundationWeight === 0) return 0;
+    }
+
     let height = .2 + .16 * Math.sin(x * .16 + this.level) * Math.cos(z * .13) + .1 * Math.sin((x + z) * .1);
     for (const b of this.basins) {
       const d = Math.hypot(x - b.x, z - b.z) / b.r;
       if (d < 1) height -= .52 * (1 - d * d) ** 2;
     }
-    return height * weight;
+    const relief = section ? section[3] * progress * (1 - smooth((distance - 3.5) / 12)) : 0;
+    return (height * roadWeight + relief) * foundationWeight;
   }
 }
 // One shoreline definition for geometry, depth, vegetation and spawning.
