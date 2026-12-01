@@ -13,21 +13,36 @@ function horizontalBounds(obj){
   return {x:c.x,z:c.z,r:Math.max((b.max.x-b.min.x)/2,(b.max.z-b.min.z)/2)};
 }
 
+function keepsRoadClear(x, z, radius) {
+ if (!runtime.roadClearForRadius(x, z, radius, 1.4)) return false;
+ // Keep flat foundations and their transitions away from the rolling road.
+ const clearance = radius + 4.5;
+ for (let offset = -clearance; offset <= clearance; offset += .5) {
+  if (!runtime.roadClearForRadius(x, z + offset, Math.sqrt(clearance ** 2 - offset ** 2), 0)) return false;
+ }
+ return true;
+}
+
 function syncWorldGeneration(lv){
  for(const o of runtime.boundaryDecor)if(!o.userData.isTree)o.visible=true;
  for(const o of runtime.scene.children)if(o.isMesh&&o.material?.map===runtime.mats.leaf2.map&&o.scale.y<.07)o.visible=!(lv===2&&lakeRadiusAt(o.position.x,o.position.z)<14.2);
-  const active=biomeObjects.filter(o=>o.userData.biomeLevel===lv&&o!==runtime.riverVisual&&o!==lake);
+  if(lv===5||lv===6)for(const [x,z,r,mesh] of lv===5?mountainObstacles:lairObstacles){
+    const root=mesh.userData.biomeLevel?mesh:mesh.parent;
+    root.visible=keepsRoadClear(x,z,r+1.5);
+  }
+  const active=biomeObjects.filter(o=>o.visible&&o.userData.biomeLevel===lv&&o!==runtime.riverVisual&&o!==lake);
   const zones=active.map(horizontalBounds);
   if(lv===3)for(const h of runtime.houseObjects)zones.push(horizontalBounds(h));
   const baseTreeVisible=i=>(lv===1||(lv===2&&i%3!==0)||(lv===3&&i%6===0)||(lv===4&&i%2===0)||(lv===5&&i%4===0)||(lv===6&&i%7===0));
   runtime.treeObjects.forEach((t,i)=>{
     if(!baseTreeVisible(i)){t.visible=false;return}
     const x=t.position.x,z=t.position.z;
-    t.visible=!(lv===2&&(lakeRadiusAt(x,z)<15.3||lakeInletDepthAt(x,z)>.001))&&!(lv===4&&Math.abs(z-riverCenterAt(x))<6.5)&&!zones.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+1.35);
+    t.visible=keepsRoadClear(x,z,2)&&!(lv===2&&(lakeRadiusAt(x,z)<15.3||lakeInletDepthAt(x,z)>.001))&&!(lv===4&&Math.abs(z-riverCenterAt(x))<6.5)&&!zones.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+1.35);
   });
   for(const rp of runtime.rockPositions){
-    const [x,z,r,m]=rp;if(!m)continue;if(m.userData.biomeLevel){m.visible=m.userData.biomeLevel===lv;continue}
-    m.visible=!(lv===2&&(lakeRadiusAt(x,z)<15.0||lakeInletDepthAt(x,z)>.001))&&!(lv===4&&Math.abs(z-riverCenterAt(x))<5.5)&&!zones.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+r+.45);
+    const [x,z,r,m]=rp;if(!m)continue;if(m.userData.biomeLevel){m.visible=m.userData.biomeLevel===lv&&keepsRoadClear(x,z,r+1);continue}
+    const shape=runtime.rockShape(m);
+    m.visible=keepsRoadClear(x,z,Math.max(shape.ax,shape.az)+1)&&!(lv===2&&(lakeRadiusAt(x,z)<15.0||lakeInletDepthAt(x,z)>.001))&&!(lv===4&&Math.abs(z-riverCenterAt(x))<5.5)&&!zones.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+r+.45);
   }
 }
  return {

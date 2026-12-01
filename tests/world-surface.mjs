@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BOSS_HITS, riverCenterAt, riverDepthAt, WorldSurface, lakePointAt, lakeRadiusAt, lakeDepth, bridgeRailBlocked, weatherDeadline, rainFillLimit, rainFillRate, lakeInletCenterAt, lakeInletHalfWidthAt, lakeInletDepthAt } from '../src/world-surface.js';
+import { BOSS_HITS, riverCenterAt, riverDepthAt, WorldSurface, roadCenterAt, roadHalfWidthAt, lakePointAt, lakeRadiusAt, lakeDepth, bridgeRailBlocked, weatherDeadline, rainFillLimit, rainFillRate, lakeInletCenterAt, lakeInletHalfWidthAt, lakeInletDepthAt } from '../src/world-surface.js';
 
 test('boss difficulty ranges from five to twenty hits', () => {
   assert.equal(BOSS_HITS.length, 5);
@@ -13,20 +13,58 @@ test('river has dry bridge, shallow ford, deep centre and dry banks', () => {
   assert.equal(riverDepthAt(15, riverCenterAt(15)), 1.35);
   assert.equal(riverDepthAt(15, riverCenterAt(15) + 5), 0);
 });
-test('every level has gentle terrain, flat roads and flat prop foundations', () => {
+test('routes add distance and climb with gentle grades on each level', () => {
+  const layouts = new Set();
+  for (let level = 1; level <= 6; level++) {
+    const surface = new WorldSurface(level);
+    const start = level === 1 ? 24 : 34;
+    const end = level === 6 ? -15 : -33;
+    let length = 0, highest = 0;
+    const samples = [];
+    for (let z = end; z < start; z += .25) {
+      const x = roadCenterAt(level, z);
+      const next = roadCenterAt(level, z + .25);
+      const distance = Math.hypot(next - x, .25);
+      const y = surface.height(x, z);
+      length += distance;
+      highest = Math.max(highest, y);
+      samples.push(x);
+      assert.ok(Math.abs(surface.height(next, z + .25) - y) / distance < .48);
+      for (const edge of [-1, 0, 1]) {
+        const px = x + edge * roadHalfWidthAt(z);
+        if (level === 2) {
+          assert.equal(lakeDepth(px, z), 0);
+          assert.equal(lakeInletDepthAt(px, z), 0);
+        }
+        if (level === 4) assert.equal(riverDepthAt(px, z), 0);
+      }
+    }
+    assert.ok(length > (start - end) * 1.15, `level ${level}: ${length}`);
+    assert.ok(highest >= 2, `level ${level}: ${highest}`);
+    assert.equal(roadCenterAt(level, start), 0);
+    assert.equal(surface.height(0, start), 0);
+    assert.equal(roadCenterAt(level, end), 0);
+    assert.equal(surface.height(0, end), 0);
+    layouts.add(samples.join(','));
+  }
+  assert.equal(layouts.size, 6);
+});
+
+test('foundations, the river bridge and the tutorial crossing stay level', () => {
   for (let level = 1; level <= 6; level++) {
     const surface = new WorldSurface(level, [{ x: 20, z: 20, r: 3 }]);
-    assert.equal(surface.height(0, 15), 0);
     assert.equal(surface.height(20, 20), 0);
-    let min = Infinity, max = -Infinity;
-    for (let x = -40; x <= 40; x += 2) for (let z = -40; z <= 40; z += 2) {
-      const h = surface.height(x, z); min = Math.min(min, h); max = Math.max(max, h);
-      assert.ok(Math.abs(h) < .6);
-      assert.ok(Math.abs(surface.height(x + .05, z) - h) < .03);
-    }
-    assert.ok(max - min > .25);
   }
+  const river = new WorldSurface(4);
+  for (let z = -19; z <= -9; z++) {
+    assert.equal(roadCenterAt(4, z), 0);
+    assert.equal(river.height(0, z), 0);
+  }
+  const forest = new WorldSurface(1);
+  assert.equal(roadCenterAt(1, 5), 0);
+  assert.equal(forest.height(0, 5), 0);
 });
+
 test('basins are lower than their rims and water locations remain flat', () => {
   const s = new WorldSurface(1, [], [{ x: 22, z: 10, r: 4 }]);
   assert.ok(s.height(22, 10) < s.height(26, 10) - .3);

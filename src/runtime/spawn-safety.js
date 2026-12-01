@@ -8,7 +8,7 @@ function spawnPointBlocked(x,z,pad=.72,{allowRoad=false}={}){
  if(x<-41.5||x>41.5||z<-41.5||z>41.5)return true;
  if(runtime.level===2&&lakeRadiusAt(x,z)<14.5)return true;
  if(runtime.level===4&&Math.abs(z-riverCenterAt(x))<4.7)return true;
- if(!allowRoad&&Math.abs(x)<3.7)return true;
+ if(!allowRoad&&(Math.abs(x)<3.7||!runtime.roadClearForRadius(x,z,pad,.8)))return true;
  return runtime.worldObstacleAt(x,z,pad);
 }
 

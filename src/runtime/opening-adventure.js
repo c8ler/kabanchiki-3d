@@ -1,3 +1,4 @@
+import { roadCenterAt, roadHalfWidthAt } from "../world-surface.js?v=222";
 import { buildExitLandscape, makeExitFence } from "../exit-scenery.js?v=222";
 import { forestEdgeAt } from "../world-interactions.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";
@@ -43,7 +44,8 @@ function setupOpeningProps(){
   const mat=new THREE.MeshPhongMaterial({color:0x6db6c9,transparent:true,opacity:.66,shininess:90,depthWrite:false});
   const brook=new THREE.Mesh(new THREE.CircleGeometry(1,32),mat);brook.rotation.x=-Math.PI/2;brook.scale.set(4.6,1.9,1);brook.position.set(0,.05,-5);runtime.openingProps.add(brook);runtime.openingProps.userData.brook=brook;runtime.openingProps.userData.waterMaterial=mat;
   runtime.openingProps.userData.crateFruit=[];runtime.block(runtime.openingProps,runtime.mats.wood,-2.9,.16,24.3,1,.25,.7);for(const [x,z] of [[-3.1,24.15],[-2.7,24.15],[-2.9,24.45]])runtime.openingProps.userData.crateFruit.push(runtime.makeFoodModel('apple',runtime.openingProps,x,.46,z));
-  for(const z of [12,0,-12])runtime.physicalSign(runtime.openingProps,'К МАМЕ →',3.1,1.2,z,1.65,.45);
+  runtime.openingProps.userData.routeSigns = [12, 0, -12].map(z =>
+    runtime.physicalSign(runtime.openingProps, 'К МАМЕ →', roadCenterAt(1, z) + roadHalfWidthAt(z) + 1.2, 1.2, z, 1.65, .45));
   const marker=new THREE.Sprite(new THREE.SpriteMaterial({map:openingLabel('МАМА'),transparent:true,depthWrite:false,toneMapped:false,fog:false}));marker.scale.set(4,1,1);runtime.openingProps.add(marker);runtime.openingProps.userData.marker=marker;
   const exit=new THREE.Group();exit.position.set(0,0,-39);runtime.openingProps.add(exit);runtime.openingProps.userData.exit=exit;
   const trail=new THREE.Mesh(new THREE.PlaneGeometry(6.2,9),new THREE.MeshLambertMaterial({color:0xc3ab79,side:THREE.DoubleSide}));trail.rotation.x=-Math.PI/2;trail.position.set(0,.05,-13.5);exit.add(trail);runtime.openingProps.userData.trail=trail;
@@ -60,6 +62,10 @@ function setupOpeningProps(){
   runtime.physicalSign(exit,'К ОЗЕРУ →',3.6,2.15,2,2.6,.75);buildExitLandscape(runtime.openingProps,1,runtime.mats,runtime.terrainHeightAt);runtime.openingProps.userData.distantLake.visible=false;
  }
  runtime.openingProps.visible=true;runtime.resetExitBreaker(runtime.openingProps);runtime.openingProps.userData.label='';runtime.openingProps.userData.trunk.position.set(0,.72,5.8);runtime.openingProps.userData.trunk.rotation.set(0,0,0);runtime.openingProps.userData.trunk.visible=true;runtime.openingProps.userData.debris.visible=false;runtime.openingProps.userData.distantLake.material=runtime.currentSeason==='winter'?runtime.iceWaterMaterial:runtime.openingProps.userData.distantWater;for(const fruit of runtime.openingProps.userData.crateFruit)fruit.visible=true;
+ for (const sign of runtime.openingProps.userData.routeSigns) {
+  sign.position.y = runtime.terrainHeightAt(sign.position.x, sign.position.z);
+  sign.userData.restY = sign.position.y;
+ }
  runtime.syncForestCorridor(runtime.openingProps);const brook=runtime.openingProps.userData.brook;brook.position.y=Math.max(.04,runtime.terrainHeightAt(0,-5)+.025);brook.material=runtime.currentSeason==='winter'?runtime.iceWaterMaterial:runtime.openingProps.userData.waterMaterial;
 }
 
