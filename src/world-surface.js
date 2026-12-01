@@ -12,7 +12,7 @@ const smooth = n => { n = Math.max(0, Math.min(1, n)); return n * n * (3 - 2 * n
 // Each bend tapers to zero at both ends, keeping spawn points and crossings aligned.
 const ROUTE_SECTIONS = [
   [],
-  [[-30, -9, 8, 2.4], [10, 24, 5, 1.4]],
+  [[-30, -9, 8, 2.4], [8, 24, 7, 2.7]],
   [[-30, -5, 9.5, 3.2], [-5, 15, 5, 1.2], [15, 34, -6.5, 2.1]],
   [[-30, -9, -8, 2.1], [-9, 12, 8.5, 3], [12, 32, -6, 1.5]],
   [[-30, -22, 2.8, .65], [-4, 14, -6.5, 2.1], [14, 33, 8.5, 2.8]],
