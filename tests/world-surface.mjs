@@ -63,6 +63,8 @@ test('foundations, the river bridge and the tutorial crossing stay level', () =>
   const forest = new WorldSurface(1);
   assert.equal(roadCenterAt(1, 5), 0);
   assert.equal(forest.height(0, 5), 0);
+  const firstBend = roadCenterAt(1, 16);
+  assert.ok(firstBend >= 7 && forest.height(firstBend, 16) >= 2.5);
 });
 
 test('basins are lower than their rims and water locations remain flat', () => {
