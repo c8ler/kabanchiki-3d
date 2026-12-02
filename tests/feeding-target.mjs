@@ -30,10 +30,11 @@ function targetFor(friendZ, enemyZ, { blockedZ, friendFlee = false } = {}) {
  return target === enemy ? 'enemy' : target === friend ? 'friend' : null;
 }
 
-test('feeding favors the enemy up to 1.5 times the distance to the friend', () => {
+test('feeding favors the enemy up to twice the distance to the friend', () => {
  assert.equal(targetFor(4, 4), 'enemy');
- assert.equal(targetFor(4, 6), 'enemy');
- assert.equal(targetFor(4, 6.1), 'friend');
+ assert.equal(targetFor(4, 7), 'enemy');
+ assert.equal(targetFor(4, 8), 'enemy');
+ assert.equal(targetFor(4, 8.1), 'friend');
  assert.equal(targetFor(10, 14), 'enemy');
  assert.equal(targetFor(10, 16), 'friend');
 });
