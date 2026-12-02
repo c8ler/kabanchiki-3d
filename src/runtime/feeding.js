@@ -10,26 +10,30 @@ function foodLabel(type){return type==='fish'?'рыбу 🐟':type==='apple'?'я
 
 function nextFoodKind(){return runtime.yellowMushroomStock>0?'mushroom':runtime.yellowAppleStock>0?'apple':runtime.fishStock>0?'fish':runtime.food>0?runtime.nextRegularFood:null}
 
-function chooseFeedingTarget(start, aim) {
+function chooseFeedingTarget(start, direction, aim) {
  const player = runtime.boy.position;
- const canFeed = boar => {
-  if (!boar || boar.flee || !boar.g.visible) return false;
+ const firstPerson = runtime.camMode === 9;
+ let best = null, bestAlignment = .5, bestDistance = Infinity;
+ for (const boar of [runtime.friend, ...runtime.foes]) {
+  if (!boar || boar.flee || !boar.g.visible) continue;
   const position = boar.g.position;
-  return (position.distanceTo(aim) < 4.5 || position.distanceTo(player) < 9)
-   && runtime.clearWallLine(start, position.clone().add(new THREE.Vector3(0, .8, 0)));
- };
- const friend = canFeed(runtime.friend) ? runtime.friend : null;
- const enemy = runtime.foes.filter(canFeed)
-  .sort((a, b) => a.g.position.distanceToSquared(aim) - b.g.position.distanceToSquared(aim))[0];
- if (!enemy) return friend;
- if (!friend) return enemy;
+  const distance = position.distanceToSquared(player);
+  if (distance >= 81 && position.distanceToSquared(aim) >= 20.25) continue;
 
- const enemyDistance = enemy.g.position.distanceTo(player);
- const friendDistance = friend.g.position.distanceTo(player);
- return enemyDistance / .6 <= friendDistance / .4 ? enemy : friend;
+  const mouth = position.clone().add(new THREE.Vector3(0, .8, 0));
+  const offset = mouth.clone().sub(start);
+  if (!firstPerson) offset.y = 0;
+  const alignment = offset.normalize().dot(direction);
+  if (alignment < bestAlignment || (alignment === bestAlignment && distance >= bestDistance)) continue;
+  if (!runtime.clearWallLine(start, mouth)) continue;
+  best = boar;
+  bestAlignment = alignment;
+  bestDistance = distance;
+ }
+ return best;
 }
 
-function feed(){if(!runtime.started||runtime.paused||runtime.win||runtime.life<=0||runtime.throwCooldown>0)return;if(runtime.food<=0&&runtime.fishStock<=0&&runtime.yellowMushroomStock<=0&&runtime.yellowAppleStock<=0){runtime.notice('🍎 Еда закончилась! Яблоки растут на деревьях — подпрыгни, чтобы сорвать. Грибы и капуста растут на земле.');runtime.sound(170,.2);return}runtime.stopFishing();const hasYellowReady=runtime.yellowMushroomStock>0||runtime.yellowAppleStock>0; const useFish=!hasYellowReady&&runtime.fishStock>0;const start=runtime.boy.position.clone().add(new THREE.Vector3(0,1,0));const dir=new THREE.Vector3(Math.sin(runtime.yaw),0,Math.cos(runtime.yaw));if(runtime.camMode===9){runtime.camera.getWorldDirection(dir);start.copy(runtime.camera.position).addScaledVector(dir,.25);}const target=start.clone().addScaledVector(dir,10);const near=chooseFeedingTarget(start,target);if(near)target.copy(near.g.position).add(new THREE.Vector3(0,.8,0));if(hasYellowReady&&!near){runtime.notice('🟡 Наведи еду на кабанчика или босса.');return;}if(useFish)runtime.fishStock--;else if(!hasYellowReady)runtime.food--;runtime.throwCooldown=.6;const useYellow=runtime.yellowMushroomStock>0&&!!near,useYellowApple=!useYellow&&runtime.yellowAppleStock>0&&!!near;if(useYellow)runtime.yellowMushroomStock--;else if(useYellowApple)runtime.yellowAppleStock--;else if(hasYellowReady&&runtime.food>0)runtime.food--;else if(hasYellowReady&&!near){runtime.notice('🟡 Жёлтые припасы нужно бросить именно в кабанчика или босса.');return}const types=['apple','mushroom','cabbage'],type=useFish?'fish':useYellow?'mushroom':useYellowApple?'apple':runtime.nextRegularFood,foodObj=makeFoodModel(type,runtime.scene,start.x,start.y,start.z);if(useYellow||useYellowApple)foodObj.traverse(o=>{if(o.isMesh&&o.material?.color){o.material=o.material.clone();o.material.color.set(0xffdf32)}});runtime.shots.push({g:foodObj,start,target,t:0,foe:near,type,specialYellow:useYellow,specialYellowApple:useYellowApple});if(!useFish&&!useYellow&&!useYellowApple)runtime.nextRegularFood=types[Math.floor(Math.random()*types.length)];runtime.foodView.kick();runtime.boy.children[5].rotation.x=-1.1;runtime.effect('throw');runtime.notice(near?`Тимур бросил ${foodLabel(type)}!`:`${foodLabel(type)} летит вперёд — целься в кабана!`);runtime.hud()}
+function feed(){if(!runtime.started||runtime.paused||runtime.win||runtime.life<=0||runtime.throwCooldown>0)return;if(runtime.food<=0&&runtime.fishStock<=0&&runtime.yellowMushroomStock<=0&&runtime.yellowAppleStock<=0){runtime.notice('🍎 Еда закончилась! Яблоки растут на деревьях — подпрыгни, чтобы сорвать. Грибы и капуста растут на земле.');runtime.sound(170,.2);return}runtime.stopFishing();const hasYellowReady=runtime.yellowMushroomStock>0||runtime.yellowAppleStock>0; const useFish=!hasYellowReady&&runtime.fishStock>0;const start=runtime.boy.position.clone().add(new THREE.Vector3(0,1,0));const dir=new THREE.Vector3(Math.sin(runtime.boy.rotation.y),0,Math.cos(runtime.boy.rotation.y));if(runtime.camMode===9){runtime.camera.getWorldDirection(dir);start.copy(runtime.camera.position).addScaledVector(dir,.25);}const target=start.clone().addScaledVector(dir,10);const near=chooseFeedingTarget(start,dir,target);if(near)target.copy(near.g.position).add(new THREE.Vector3(0,.8,0));if(hasYellowReady&&!near){runtime.notice('🟡 Наведи еду на кабанчика или босса.');return;}if(useFish)runtime.fishStock--;else if(!hasYellowReady)runtime.food--;runtime.throwCooldown=.6;const useYellow=runtime.yellowMushroomStock>0&&!!near,useYellowApple=!useYellow&&runtime.yellowAppleStock>0&&!!near;if(useYellow)runtime.yellowMushroomStock--;else if(useYellowApple)runtime.yellowAppleStock--;else if(hasYellowReady&&runtime.food>0)runtime.food--;else if(hasYellowReady&&!near){runtime.notice('🟡 Жёлтые припасы нужно бросить именно в кабанчика или босса.');return}const types=['apple','mushroom','cabbage'],type=useFish?'fish':useYellow?'mushroom':useYellowApple?'apple':runtime.nextRegularFood,foodObj=makeFoodModel(type,runtime.scene,start.x,start.y,start.z);if(useYellow||useYellowApple)foodObj.traverse(o=>{if(o.isMesh&&o.material?.color){o.material=o.material.clone();o.material.color.set(0xffdf32)}});runtime.shots.push({g:foodObj,start,target,t:0,foe:near,type,specialYellow:useYellow,specialYellowApple:useYellowApple});if(!useFish&&!useYellow&&!useYellowApple)runtime.nextRegularFood=types[Math.floor(Math.random()*types.length)];runtime.foodView.kick();runtime.boy.children[5].rotation.x=-1.1;runtime.effect('throw');runtime.notice(near?`Тимур бросил ${foodLabel(type)}!`:`${foodLabel(type)} летит вперёд — целься в кабана!`);runtime.hud()}
 
 function sendBoarAway(f,reason='defeated'){if(!f||!f.g)return;runtime.updateBoarChewing(f,0,false);f.graze=0;f.flee=true;f.fleeTime=0;f.fleeReason=reason;f.aura.visible=false;f.bolt.visible=false;const away=new THREE.Vector3(f.g.position.x-runtime.boy.position.x,0,f.g.position.z-runtime.boy.position.z);if(away.lengthSq()<.1)away.set(runtime.rand(-1,1),0,runtime.rand(-1,1));away.normalize();f.fleeDir=away;runtime.defeatedBoars.push(f)}
 
