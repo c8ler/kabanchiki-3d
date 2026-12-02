@@ -1,3 +1,4 @@
+import { companionHouseAt, companionHouseZones } from './boar-navigation.js?v=229';
 import {FriendTrail,sweptClear} from '../friend-trail.js?v=229';
 import { capsuleCapsuleContact } from "../boar-physics.js?v=222";
 import { FriendYield } from "../movement-geometry.js?v=222";
@@ -7,6 +8,19 @@ import { Knockback } from "../knockback.js?v=222";
 export function createModule(runtime){
  let friendKnockbackActive,friendYield,friendYieldActive,friendYieldOwner;
  const friendTrail=new FriendTrail();
+
+function companionOutdoorGoal(friend, x, z) {
+ const house = companionHouseAt(companionHouseZones(runtime), x, z, .65);
+ if (!house) return { x, z };
+ const position = friend.g.position;
+ const dx = position.x - house.x, dz = position.z - house.z;
+ const localX = dx * house.cos - dz * house.sin;
+ const localZ = dx * house.sin + dz * house.cos;
+ const across = Math.abs(localX) / house.width > Math.abs(localZ) / house.depth;
+ const edgeX = across ? (Math.sign(localX) || 1) * (house.width + 3.3) : Math.max(-house.width, Math.min(house.width, localX));
+ const edgeZ = across ? Math.max(-house.depth, Math.min(house.depth, localZ)) : (Math.sign(localZ) || 1) * (house.depth + 3.3);
+ return { x: house.x + edgeX * house.cos + edgeZ * house.sin, z: house.z - edgeX * house.sin + edgeZ * house.cos };
+}
 
 function bossRepelsFriend(boss,ally){
  if(!ally?.g||ally.flee)return;
@@ -76,21 +90,28 @@ function updateFriendTrail(dt){
 }
 function friendFollowingNeeded(){
  if(!runtime.friend?.g)return false;const a=runtime.friend.g.position,b=runtime.boy.position;
+ const outdoor=companionOutdoorGoal(runtime.friend,b.x,b.z);
+ if(outdoor.x!==b.x||outdoor.z!==b.z)return Math.hypot(a.x-outdoor.x,a.z-outdoor.z)>.65;
  return Math.hypot(a.x-b.x,a.z-b.z)>2.8||!runtime.clearWallLine({x:a.x,y:a.y+.8,z:a.z},{x:b.x,y:b.y+.8,z:b.z});
 }
 function moveFriendAroundObstacles(tx,tz,speed,dt){
- const f=runtime.friend;if(!f?.g)return false;f.followManaged=true;prepareFriendPassage(f,tx,tz,dt);
+ const f=runtime.friend;if(!f?.g)return false;f.followManaged=true;const outdoor=companionOutdoorGoal(f,tx,tz);tx=outdoor.x;tz=outdoor.z;prepareFriendPassage(f,tx,tz,dt);
  const p=f.g.position,key=runtime.worldEpoch+':'+runtime.craftWorld.epoch+':'+runtime.familyDoor?.userData.closed+':'+runtime.homeParts?.door?.userData.closed+':'+Math.round(p.y*5);
  f.followNavAge=(f.followNavAge||0)+dt;const changed=key!==f.followNavKey;
  if(changed||!f.followNav||f.followNavAge>.35){f.followNav=runtime.companionNavBlocked(f);f.followNavKey=key;f.followNavAge=0}
  f.trailThink=(f.trailThink||0)-dt;if(changed||f.trailThink<=0||(f.trailTarget&&Math.hypot(p.x-f.trailTarget.x,p.z-f.trailTarget.z)<.16)){f.trailTarget=friendTrail.target(p,{x:tx,z:tz},f.followNav);f.trailThink=.18}
- const target=f.trailTarget?{...f.trailTarget}:null,d=Math.hypot(tx-p.x,tz-p.z);
+ const target=f.trailTarget&&!f.followUseRoute?{...f.trailTarget}:null,d=Math.hypot(tx-p.x,tz-p.z);
  if(Math.hypot(tx-runtime.boy.position.x,tz-runtime.boy.position.z)<.1){
   speed=Math.max(speed,Math.min(8.2,5.4+Math.max(0,d-5)*.35));
   if(target&&Math.hypot(target.x-tx,target.z-tz)<.01&&d>2.7){target.x=tx-(tx-p.x)/d*2.7;target.z=tz-(tz-p.z)/d*2.7}
  }
  f.friendTrailTarget=target;f.graze=0;
- try{return runtime.moveBoarToward(f,tx,tz,speed,dt)}finally{f.friendTrailTarget=null}
+ try{
+  const moved=runtime.moveBoarToward(f,tx,tz,speed,dt);
+  f.followStall=moved?0:(f.followStall||0)+dt;
+  f.followUseRoute=f.followStall>.35||!!(f.followUseRoute&&f.route?.path.length);
+  return moved;
+ }finally{f.friendTrailTarget=null}
 }
 
  return {

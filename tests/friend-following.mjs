@@ -7,3 +7,15 @@ test('a crafted door also responds to the companion',()=>{const material=new T.M
 
 import {createModule as navigation} from '../src/runtime/boar-navigation.js';
 test('gate clearance uses the same compact radius as path planning',()=>{const runtime={locationExit:{},locationExitReady:()=>false,level:3,opening:null,boarScale:()=>1,boarTreeContacts:()=>[],boarWallContacts:()=>[],boarPlayerContact:()=>null};const f={g:{position:{x:0,z:-36.75}},passageMode:true,passageRadius:.38};navigation(runtime).bindings.resolveBoarClearance.get()(f,false);assert.equal(f.g.position.z,-36.75)});
+
+test('companion house exclusion follows a rotated doorway and ignores other levels', async () => {
+ const { companionHouseAt, companionHouseZones } = await import('../src/runtime/boar-navigation.js');
+ const house = new T.Group();
+ house.position.set(6, 0, 4);
+ house.rotation.y = Math.PI / 2;
+ const runtime = { level: 3, familyHideout: house, craftWorld: { items: [] } };
+ const zones = companionHouseZones(runtime);
+ assert.ok(companionHouseAt(zones, 8.3, 4, .48));
+ assert.equal(companionHouseAt(zones, 9.2, 4, .48), undefined);
+ assert.equal(companionHouseZones({ ...runtime, level: 4 }).length, 0);
+});

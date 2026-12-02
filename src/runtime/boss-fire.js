@@ -1,6 +1,37 @@
 import * as T from '../../vendor/three/three.module.min.js';
 import {firstProjectileImpact,segmentBoxEntry} from '../projectile-impact.js?v=225';
 const FLAMMABLE=new Set(['house','wall','floor','roof','block','bed','chair','table','wardrobe','palm','flower','standingLamp']);
+export function makeBossGroundGlow() {
+ const geometry = new T.PlaneGeometry(7.6, 7.6, 20, 20);
+ geometry.rotateX(-Math.PI / 2);
+ const position = geometry.attributes.position;
+ const colors = [];
+ for (let i = 0; i < position.count; i++) {
+  const falloff = Math.max(0, 1 - Math.hypot(position.getX(i), position.getZ(i)) / 3.8);
+  colors.push(1, .24 + falloff * .22, .05, falloff ** 1.5);
+ }
+ geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
+ const material = new T.MeshBasicMaterial({
+  transparent: true, vertexColors: true, depthWrite: false, blending: T.AdditiveBlending,
+  polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2
+ });
+ const glow = new T.Mesh(geometry, material);
+ glow.frustumCulled = false;
+ return glow;
+}
+
+export function conformBossGroundGlow(boss, heightAt) {
+ const position = boss.auraGlow.geometry.attributes.position;
+ const origin = boss.g.position, scale = boss.g.scale;
+ const sin = Math.sin(boss.g.rotation.y), cos = Math.cos(boss.g.rotation.y);
+ for (let i = 0; i < position.count; i++) {
+  const x = position.getX(i) * scale.x, z = position.getZ(i) * scale.z;
+  const height = heightAt(origin.x + x * cos + z * sin, origin.z - x * sin + z * cos);
+  position.setY(i, (height + .07 - origin.y) / scale.y);
+ }
+ position.needsUpdate = true;
+}
+
 export function createModule(runtime){
  const craftFires=new Map();let sceneryKey='',scenery=[];
  function releaseVisual(b){

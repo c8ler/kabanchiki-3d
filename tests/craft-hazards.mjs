@@ -68,3 +68,20 @@ test('fragment effects have a fixed pool, reuse one instanced draw and settle ab
 });
 
 test('house flames are visible outside its walls and furniture fire starts at the contact point',()=>{const r=fixture(),h=r.craftWorld.create('house',0,0,0,6);r.igniteCraftObject(h,new T.Vector3(0,1,-2.5));r.updateCraftFires(.1,100);const fire=r.craftFires.get(h);assert.ok(fire.flames.children.every(m=>Math.abs(m.position.x)>2.4||Math.abs(m.position.z)>2.4));const wall=r.craftWorld.create('wall',6,0,0,6),point=new T.Vector3(6,1,-.35);r.igniteCraftObject(wall,point);r.updateCraftFires(.1,200);const flames=r.craftFires.get(wall).flames;assert.ok(flames.getWorldPosition(new T.Vector3()).distanceTo(point)<.001)});
+
+test('boss glow follows the ground under a scaled and turned boss', async () => {
+ const { makeBossGroundGlow, conformBossGroundGlow } = await import('../src/runtime/boss-fire.js');
+ const boss = { g: new T.Group(), auraGlow: makeBossGroundGlow() };
+ boss.g.position.set(5, 2, 9);
+ boss.g.rotation.y = Math.PI / 3;
+ boss.g.scale.setScalar(2.3);
+ boss.g.add(boss.auraGlow);
+ const heightAt = (x, z) => .18 * x + Math.cos(z * .45);
+ conformBossGroundGlow(boss, heightAt);
+ boss.auraGlow.updateWorldMatrix(true, false);
+ const position = boss.auraGlow.geometry.attributes.position;
+ for (let i = 0; i < position.count; i++) {
+  const p = new T.Vector3().fromBufferAttribute(position, i).applyMatrix4(boss.auraGlow.matrixWorld);
+  assert.ok(Math.abs(p.y - heightAt(p.x, p.z) - .07) < .00001);
+ }
+});

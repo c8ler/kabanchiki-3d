@@ -25,8 +25,8 @@ test('family advice covers weather and darkness; only the brother occasionally h
  const all=[];let secrets=0;
  for(let role=0;role<4;role++)for(let turn=0;turn<8;turn++){
   const lines=familyDialogue(role,{line:'Привет!',after:'Пока!'},turn),text=lines.join(' ');all.push(text);
-  assert.equal(lines.length,6);assert.equal(lines[0],'Привет!');assert.equal(lines.at(-1),'Пока!');assert.doesNotMatch(text,/чит|режим/i);
-  if(/присни|кровать|сон/.test(text)){secrets++;assert.equal(role,2)}
+  assert.equal(lines.length,role===2?7:6);if(role===2)assert.match(lines[1],/Хочешь, полежи, отдохни/);assert.equal(lines[0],'Привет!');assert.equal(lines.at(-1),'Пока!');assert.doesNotMatch(text,/чит|режим/i);
+  if(/присни|сон/.test(text)){secrets++;assert.equal(role,2)}
   const cursor=new DialogueCursor(lines);while(cursor.next());assert.equal(cursor.text,'Пока!');
  }
  assert.equal(secrets,2);assert.match(all.join(' '),/торнадо/);assert.match(all.join(' '),/темнот/);assert.match(all.join(' '),/фонарик/);
