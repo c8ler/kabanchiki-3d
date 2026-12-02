@@ -5,24 +5,52 @@ import { polygonContact } from "../movement-geometry.js?v=222";
 import { onRiverBridge } from "../world-surface.js?v=222";
 import { forestExitBlocked } from "../opening-adventure.js?v=222";
 
+export function companionHouseZones(runtime) {
+ const houses = [];
+ const family = runtime.familyHideout;
+ const home = runtime.personalHouse;
+ if (runtime.level === 3 && family?.visible) houses.push([family, 2.6, 2.18]);
+ if (runtime.level === 3 && home?.visible && runtime.home.stage >= 2) houses.push([home, 2.4, 2.4]);
+ for (const item of runtime.craftWorld.items ?? []) {
+  if (item.level === runtime.level && item.kind === 'house' && item.g.visible) houses.push([item.g, 2.4, 2.4]);
+ }
+ return houses.map(([house, width, depth]) => ({
+  x: house.position.x, z: house.position.z, width, depth,
+  sin: Math.sin(house.rotation.y), cos: Math.cos(house.rotation.y)
+ }));
+}
+
+export function companionHouseAt(zones, x, z, pad = 0) {
+ return zones.find(house => {
+  const dx = x - house.x, dz = z - house.z;
+  return Math.abs(dx * house.cos - dz * house.sin) < house.width + pad
+   && Math.abs(dx * house.sin + dz * house.cos) < house.depth + pad;
+ });
+}
+
 // Owns 8 bindings. See docs/architecture.md for startup order.
 export function createModule(runtime){
  let companionChecks;
 
 function companionValid(f,x=f.g.position.x,z=f.g.position.z,yaw=f.g.rotation.y){return !boarSceneryBlockedAt(f,x,z,yaw)}
 
-function settleBoarOnGround(f){
- const {x,z}=f.g.position;
- if(f.followManaged&&runtime.controlledSwimmer(f)){const wet=runtime.waterAt(x,z);if(wet&&wet.depth>BOAR_WADING_DEPTH){f.g.position.y=wet.y-.38;return}}
+function boarGroundAt(f,x,z){
+ if(f.followManaged&&runtime.controlledSwimmer(f)){const wet=runtime.waterAt(x,z);if(wet&&wet.depth>BOAR_WADING_DEPTH)return wet.y-.38}
  // Absolute world support; exit helpers and actors skipped by distance LOD
  // must never accumulate last frame's elevation.
  const bridge=runtime.level===4&&onRiverBridge(x,z)?.28:0;
- f.g.position.y=runtime.terrainHeightAt(x,z)+Math.max(runtime.familyFloorAt(x,z),bridge)-runtime.lakeDepthAt(x,z)-runtime.puddleDepthAt(x,z);
+ return runtime.terrainHeightAt(x,z)+Math.max(runtime.familyFloorAt(x,z),bridge)-runtime.lakeDepthAt(x,z)-runtime.puddleDepthAt(x,z);
+}
+
+function settleBoarOnGround(f){
+ const {x,z}=f.g.position;
+ f.g.position.y=boarGroundAt(f,x,z);
 }
 
 function repairCompanion(f,force=false){if(!f?.g||f.flee)return;const now=performance.now();if(!force&&now-(f.g.userData.lastRecoveryAt||0)<200)return;f.g.userData.lastRecoveryAt=now;companionChecks.checks++;if(companionValid(f)){f.lastSafe={x:f.g.position.x,z:f.g.position.z,yaw:f.g.rotation.y};return}const current={x:f.g.position.x,z:f.g.position.z};let safe=null;for(let r=.15;r<5&&!safe;r+=.25)for(let i=0;i<24;i++){const a=i/24*Math.PI*2,x=current.x+Math.sin(a)*r,z=current.z+Math.cos(a)*r;if(companionValid(f,x,z)){safe={x,z};break}}if(!safe&&f.lastSafe&&companionValid(f,f.lastSafe.x,f.lastSafe.z,f.lastSafe.yaw))safe=f.lastSafe;if(safe){f.g.position.x=safe.x;f.g.position.z=safe.z;if(Number.isFinite(safe.yaw))f.g.rotation.y=safe.yaw;f.route=null;f.tightEscape=null;f.escapeRetry=0;f.navigation=null;f.lastSafe={x:safe.x,z:safe.z,yaw:f.g.rotation.y};companionChecks.repairs++}}
 
 function companionNavBlocked(f,wide=false){
+ const houses=f===runtime.friend&&!runtime.mountedFriend?companionHouseZones(runtime):[];
  const traffic=f.isMinion||f.followManaged?runtime.boarBodies().filter(b=>b!==f&&!b.flee).map(b=>runtime.boarBody(b)):[];
  // Each search is synchronous: snapshot dynamic gates and inflated geometry once,
  // rather than rebuilding the same shapes for every A* point and swept edge.
@@ -35,6 +63,7 @@ function companionNavBlocked(f,wide=false){
  exitReady=runtime.locationExit?runtime.locationExitReady():false,lakeReady=runtime.level===2?runtime.lakeExitReady():false,
  avoidsWater=!runtime.controlledSwimmer(f)&&!f.waterEscaping;
  return (x,z)=>{
+  if(companionHouseAt(houses,x,z,radius))return true;
   if(runtime.caravanObstacle(x,z,radius,f.g.position.y-runtime.terrainHeightAt(x,z)))return true;
   if(cats.some(p=>Math.hypot(x-p.x,z-p.z)<radius+.48))return true;
   if(traffic.some(body=>capsuleCircleContact(body,x,z,radius+.08)))return true;
@@ -51,14 +80,18 @@ function companionNavBlocked(f,wide=false){
  };
 }
 
-function boarSceneryBlockedAt(f,x,z,yaw=f.g.rotation.y){if(runtime.craftWorld.blocked(x,z,f.g.position.y,f.passageMode?f.passageRadius:runtime.boarRadius(f),1.5*runtime.boarScale(f)))return true;
+function boarSceneryBlockedAt(f,x,z,yaw=f.g.rotation.y){
+ const autonomous=f===runtime.friend&&!runtime.mountedFriend;
+ if(autonomous&&companionHouseAt(companionHouseZones(runtime),x,z,.48))return true;
+ const feet=autonomous?boarGroundAt(f,x,z):undefined;
+ if(runtime.craftWorld.blocked(x,z,feet??f.g.position.y,f.passageMode?f.passageRadius:runtime.boarRadius(f),1.5*runtime.boarScale(f)))return true;
   if(f.flee)return runtime.boarWallContacts(f,x,z,yaw).length>0;
  const wagonBody=runtime.boarBody(f,x,z,yaw);if([[wagonBody.ax,wagonBody.az],[x,z],[wagonBody.bx,wagonBody.bz]].some(([px,pz])=>runtime.caravanObstacle(px,pz,wagonBody.r,f.g.position.y-runtime.terrainHeightAt(px,pz))))return true;
  if(runtime.locationExit&&forestExitBlocked(x,z+4,(f.passageMode?f.passageRadius:.7*runtime.boarScale(f)),runtime.locationExitReady()))return true;
  if(runtime.level===2&&forestExitBlocked(x,z+4,(f.passageMode?f.passageRadius:.7*runtime.boarScale(f)),runtime.lakeExitReady()))return true;
  if(runtime.level===1&&runtime.opening&&forestEdgeBlocked(x,z,f.passageMode?f.passageRadius:.7*runtime.boarScale(f),runtime.opening.passageOpen))return true;
  if(Math.abs(x)>43.1||Math.abs(z)>43.1||runtime.boarTreeContacts(f,x,z,yaw).length||!runtime.boarLakeStepAllowed(f,x,z))return true;
- if(runtime.boarWallContacts(f,x,z,yaw).length)return true;
+ if(runtime.boarWallContacts(f,x,z,yaw,feet).length)return true;
  const body=runtime.boarBody(f,x,z,yaw);if(runtime.openingDebrisCapsules().some(q=>(!q.closed||!f.exitBreaking)&&capsuleCapsuleContact(body,q.body)))return true;
  for(const [px,pz] of [[body.ax,body.az],[(body.ax+body.bx)/2,(body.az+body.bz)/2],[body.bx,body.bz]]){
   if(runtime.rockPositions.some(([,,,m])=>m?.visible!==false&&((runtime.mountedFriend&&(f===runtime.friend||f.g===runtime.boy))?runtime.rockFootprintHit(m,px,pz,body.r,false):runtime.rockEllipse(m,px,pz,body.r).n<1))||runtime.mountainBlockedAt(px,pz,body.r))return true;

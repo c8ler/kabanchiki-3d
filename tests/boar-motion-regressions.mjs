@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {findGridPath,findClearEscape} from '../src/navigation.js';
+import {createModule as createBoarNavigation} from '../src/runtime/boar-navigation.js';
+import {riverCenterAt} from '../src/world-surface.js';
 const game=readGameSource();
 function extract(name){
  const start=game.indexOf('function '+name+'(');assert.ok(start>=0,name);
@@ -11,9 +13,10 @@ function extract(name){
  return game.slice(start,end);
 }
 test('helper elevation is absolute on slopes, floors, water and bridge, at any frame rate',()=>{
- const settle=new Function('terrainHeightAt','familyFloorAt','lakeDepthAt','puddleDepthAt','onRiverBridge','level',extract('settleBoarOnGround')+';return settleBoarOnGround');
  for(const fps of [15,30,60,144])for(const level of [1,2,3,4,5,6]){
-  const fn=settle(()=>.3,()=>.16,()=>.1,()=>.02,()=>true,level),f={g:{position:{x:1,y:100,z:2}}};
+  const runtime={level,terrainHeightAt:()=>.3,familyFloorAt:()=>.16,lakeDepthAt:()=>.1,puddleDepthAt:()=>.02};
+  const fn=createBoarNavigation(runtime).bindings.settleBoarOnGround.get();
+  const f={g:{position:{x:1,y:100,z:riverCenterAt(1)}}};
   for(let i=0;i<fps*5;i++)fn(f);
   assert.ok(Math.abs(f.g.position.y-(.3+(level===4?.28:.16)-.12))<1e-10);
  }

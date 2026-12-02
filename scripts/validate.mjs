@@ -138,7 +138,7 @@ const checks=[
  ['lake substantially deeper center',/lakeDeepCenter/.test(game)&&/depthMeters=1\.6/.test(game)&&/lakeAbyss/.test(game)&&/depthMeters=2\.4/.test(game)],
  ['cabbage stays out of lake',/lakeRadiusAt\(x,z\)<15\.8/.test(game)&&/lakeInletDepthAt/.test(game)],
  ['mounted camera ignores gallop bounce',/cameraAnchorY=mountedFriend\?riderSeatHeight\(\)\+rideHop\.height-lakeDepthAt/.test(game)],
- ['friend obstacle detour pathing',/function moveFriendAroundObstacles/.test(game)&&/findGridPath/.test(game)&&/repairCompanion/.test(game)&&/moveFriendAroundObstacles\(boy\.position\.x,boy\.position\.z,[\d.]+,dt\)/.test(game)],
+ ['friend obstacle detour pathing',/function moveFriendAroundObstacles/.test(game)&&/findGridPath/.test(game)&&/repairCompanion/.test(game)&&/moveFriendAroundObstacles\(player\.x,\s*player\.z,\s*[\d.]+,\s*dt\)/.test(game)],
  ['boss health follows difficulty',/b\.hp=BOSS_HITS\[selectedDiff\];b\.maxHp=b\.hp/.test(game)&&/boss\.maxHp/.test(game)],
  ['boss food does not heal',/здоровье не восстановилось, для победы нужно/.test(game)],
  ['boss fire leaves charred stump',/function igniteBossTree/.test(game)&&/damageRadius:2\.65/.test(game)&&/charredStump/.test(game)&&/метровый обгоревший пень/.test(game)],

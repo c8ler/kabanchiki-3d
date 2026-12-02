@@ -6,8 +6,26 @@ import { introStagingAt, outroStagingAt } from "../cinematic-staging.js?v=222";
 // Owns 2 bindings. See docs/architecture.md for startup order.
 export function createModule(runtime){
 
+function parkOutroCar(movie, carZ) {
+ const car = movie.car;
+ const ground = runtime.groundSurfaceHeightAt;
+ const halfTrack = 1.1, halfWheelbase = 1.35;
+ const wheels = [-halfTrack, halfTrack].flatMap(x => [-halfWheelbase, halfWheelbase].map(z => ({ x, z, y: ground(x, carZ + z) })));
+ const [rearLeft, frontLeft, rearRight, frontRight] = wheels.map(wheel => wheel.y);
+ const pitch = Math.atan2(rearLeft + rearRight - frontLeft - frontRight, 4 * halfWheelbase);
+ const roll = Math.atan2(rearRight + frontRight - rearLeft - frontLeft, 4 * halfTrack);
+ car.rotation.set(pitch, 0, roll);
+ car.position.set(0, 0, carZ);
+ car.updateMatrix();
+ car.position.y = Math.max(...wheels.map(wheel => {
+  const contact = new THREE.Vector3(wheel.x, .03, wheel.z).applyMatrix4(car.matrix);
+  return ground(contact.x, contact.z) - contact.y;
+ })) + .015;
+ movie.carParked = true;
+}
+
 function updateCinematic(now,look){if(!runtime.movie)return;const m=runtime.movie,t=m.elapsedOverride??(m.introSequence?m.introSequence.sceneTime(now):(now-m.start)/1000);m.elapsed=t;const ease=runtime.movieEase;
- const world=(x,y,z)=>new THREE.Vector3(x,y,z).add(runtime.movieRoot.position);let from,to,target,k;
+ const world=(x,y,z)=>runtime.movieRoot.localToWorld(new THREE.Vector3(x,y,z));let from,to,target,k;
  if(m.kind==='sleep'){const k=ease(t/2.8);m.hero.position.set(-.8*(1-k),.66*k+Math.sin(k*Math.PI)*.22,.6*(1-k));m.hero.rotation.set(-k*Math.PI/2,0,0);if(k>.8){m.hero.updateWorldMatrix(true,true);const box=new THREE.Box3();m.hero.traverse(o=>{if(!o.isMesh)return;for(let q=o;q;q=q.parent)if(!q.visible)return;o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))});if(!box.isEmpty())m.hero.position.y+=m.sleepFloor+.008*Math.sin(t*3)-box.min.y;}runtime.camera.position.copy(world(3.5-k*.5,2.8,4-k*.8));runtime.camera.up.set(0,1,0);runtime.camera.lookAt(world(0,.7,0));runtime.protectCinematicAction(m);runtime.$('cinematic').dataset.kind=m.kind;return
  }else if(m.kind==='dream'){const k=ease(t/2.2);m.hero.scale.copy(m.heroBaseScale).multiplyScalar(.05+.95*k);m.hero.position.y=Math.sin(k*Math.PI)*.5;m.hero.rotation.y=Math.PI+Math.sin(t)*.15;m.dreamRing.scale.setScalar(.5+k*2);m.dreamRing.material.opacity=.7*(1-k);runtime.camera.position.lerpVectors(world(8,5,11),world(5,3,7),k);runtime.camera.up.set(0,1,0);runtime.camera.lookAt(world(0,1,0));runtime.protectCinematicAction(m);runtime.$('cinematic').dataset.kind=m.kind;return
  }else if(m.kind==='death'){const k=ease((t-.6)/2);if(m.deathCause==='bomb'){m.hero.position.set(-k*1.4,Math.sin(k*Math.PI)*1.8,-k*.8);m.hero.rotation.z=-k*1.2;if(m.deathFlash){m.deathFlash.scale.setScalar(.3+Math.min(1,t/.8)*5);m.deathFlash.material.opacity=Math.max(0,.65-t*.65)}}else if(m.deathCause==='water'){m.hero.position.y=-k*.3;if(m.heroForm==='human')m.hero.children[5].rotation.x=Math.sin(t*6)*.35-1;if(m.deathRing)m.deathRing.scale.setScalar(1+t*.25)}else{m.hero.rotation.z=-k*Math.PI/2;m.hero.position.y=-k*.25;if(m.heroForm==='human')m.hero.children[5].rotation.x=-.8*k}if(m.deathBoar){const jump=ease(t/.7);m.deathBoar.position.x=-2+jump*.8;m.deathBoar.position.y=Math.sin(jump*Math.PI)*.55}if(m.deathCause!=='water')liftAboveSurface(THREE,m.hero,(x,z)=>runtime.terrainHeightAt(x,z)+runtime.playerSupportHeightAt(x,z));
@@ -23,12 +41,21 @@ function updateCinematic(now,look){if(!runtime.movie)return;const m=runtime.movi
  }else if(m.kind==='outro'){
   const flee=ease(t/4);m.fleeingBoss.g.position.set(-5-flee*26,0,1-flee*24);m.fleeingBoss.g.rotation.y=Math.atan2(-26,-24);m.fleeingBoss.g.visible=t<4;m.fleeingBoss.b.rotation.z=Math.sin(now*.017)*.07;
   runtime.scene.background.copy(m.saved.sky).lerp(new THREE.Color(0xdfb18f),ease(t/15));runtime.scene.fog.color.copy(runtime.scene.background);runtime.sun.intensity=Math.max(.38,m.saved.sun+ease(t/12)*1.35);runtime.hemi.intensity=Math.max(.65,m.saved.hemi+ease(t/12)*.9);
-  m.boars[0].g.position.set(3.1,0,5);m.boars[0].g.rotation.y=Math.PI;m.boars[0].g.visible=true;const stage=outroStagingAt(t);m.car.position.z=stage.carZ;m.car.rotation.y=0;m.hero.visible=true;m.hero.position.set(stage.hero.x,0,stage.hero.z);m.hero.rotation.y=0;
+  m.boars[0].g.position.set(3.1,0,5);m.boars[0].g.rotation.y=Math.PI;m.boars[0].g.visible=true;const stage=outroStagingAt(t);if(!m.carParked)parkOutroCar(m,stage.carZ);m.hero.visible=true;m.hero.position.set(stage.hero.x,0,stage.hero.z);m.hero.rotation.y=0;
   stage.people.forEach((q,i)=>{const person=m.people[i];person.visible=true;person.position.set(q.x,0,q.z);person.rotation.y=q.yaw;const model=person.children.find(c=>c.isGroup)||person;model.children.filter(o=>o.isMesh&&o.position.y<.9&&o.position.y>.2&&Math.abs(o.position.x)>.1).forEach((leg,j)=>leg.rotation.x=q.walking?Math.sin(t*10+j*Math.PI)*.4:0)});
+  for(const actor of [m.hero,m.boars[0].g,...m.people]){
+   actor.position.y=runtime.terrainHeightAt(actor.position.x,actor.position.z);
+  }
+  m.fleeingBoss.g.position.y=runtime.terrainHeightAt(m.fleeingBoss.g.position.x,m.fleeingBoss.g.position.z);
   for(const i of [0,1])m.hero.children[i].rotation.x=t>6&&t<9?Math.sin(t*10+i*Math.PI)*.25:0;
   if(t<3){from=world(-11,4,9);to=world(-9,3.5,5);target=world(m.fleeingBoss.g.position.x,1.8,m.fleeingBoss.g.position.z);k=ease(t/3)}else if(t<6){from=world(7,3.2,12);to=world(5,2.4,9);target=world(0,1.2,6);k=ease((t-3)/3)}else if(t<10){from=world(-6,3,15);to=world(-5,3,13);target=world(0,1,8);k=ease((t-6)/4)}else{from=world(-7,4,15);to=world(-9,6,18);target=world(0,1,8);k=ease((t-10)/5)}
  }else{
   const meet=ease(t/2.5),hug=ease((t-4.4)/1.1)*ease((8.5-t)/.9);m.hero.position.x=-.7+meet*.3+hug*.13;m.people[0].position.x=.85-meet*.22-hug*.31;runtime.cinemaHug(m.people[0],hug);m.gift.visible=t>2.8&&t<4.5;m.gift.position.set(.25,1.1,0);from=world(3.8,2.2,5);to=world(2.6,1.8,3.8);target=world(.2,1.25,0);k=ease(t/8);
+  if(m.brotherAtHome){
+   from=world(.15,2.02,2.5);
+   to=world(.15,1.79,2.15);
+   target=world(.15,1.05,0);
+  }
   if(m.heroForm!=='human'){
    const cat=m.heroForm==='cat';m.hero.position.x=cat?-.65+meet*.1+hug*.12:-1.35+meet*.1+hug*.1;m.hero.position.y=cat?hug*.16:0;m.hero.position.z=hug*(cat?.45:.25);m.hero.rotation.z=Math.sin(t*3)*.025;
    m.people[0].position.x=cat?.85-meet*.2-hug*.38:1.1-meet*.1-hug*.25;m.people[0].position.y=-hug*(cat?.22:.08);m.people[0].rotation.z=-hug*.12;runtime.cinemaHug(m.people[0],hug);
@@ -47,7 +74,7 @@ function updateCinematic(now,look){if(!runtime.movie)return;const m=runtime.movi
  if(m.kind==='family'){runtime.movieRoot.updateWorldMatrix(true,true);fitFamilyFrame(THREE,runtime.camera,target,[m.hero,...m.people]);}runtime.protectCinematicAction(m);runtime.$('cinematic').dataset.kind=m.kind;
 }
 
-function updateCinematicLamp(m){if(m.lampLight){const origin=m.hero.localToWorld(new THREE.Vector3(.6,1.0,.8)),direction=new THREE.Vector3(Math.sin(m.hero.rotation.y),-.035,Math.cos(m.hero.rotation.y));m.lampLight.position.copy(runtime.movieRoot.worldToLocal(origin.clone()));m.lampLight.target.position.copy(runtime.movieRoot.worldToLocal(origin.addScaledVector(direction,14)));m.lampLight.visible=m.hero.visible}}
+function updateCinematicLamp(m){if(m.lampLight){const origin=m.hero.localToWorld(new THREE.Vector3(.6,1.0,.8)),yaw=m.hero.rotation.y+runtime.movieRoot.rotation.y,direction=new THREE.Vector3(Math.sin(yaw),-.035,Math.cos(yaw));m.lampLight.position.copy(runtime.movieRoot.worldToLocal(origin.clone()));m.lampLight.target.position.copy(runtime.movieRoot.worldToLocal(origin.addScaledVector(direction,14)));m.lampLight.visible=m.hero.visible}}
  return {
   bindings:{
 "updateCinematic":{get:()=>updateCinematic},
