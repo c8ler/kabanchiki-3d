@@ -1,5 +1,13 @@
+import { roadCenterAt } from './world-surface.js?v=222';
+
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 const lerp=(a,b,t)=>a+(b-a)*t;
+export function introCarPoseAt(z, level) {
+ const lane = sample => sample <= 10 ? 0 : roadCenterAt(level, sample) * ease((sample - 10) / 4);
+ const tangent = (lane(z + .05) - lane(z - .05)) / .1;
+ return { x: lane(z), z, yaw: Math.PI + Math.atan(tangent) };
+}
+
 export function introStagingAt(t){
  const campX=[-12.4,-6.0,-10.0,-7.3],campZ=[7.4,7.0,4.9,5.7];
  const walk=(x,z,exit,side)=>{

@@ -1,28 +1,35 @@
 import {liftAboveSurface} from "../cinematic-support.js?v=222";
 import {fitFamilyFrame} from '../family-framing.js?v=222';
 import * as THREE from "../../vendor/three/three.module.min.js";
-import { introStagingAt, outroStagingAt } from "../cinematic-staging.js?v=222";
+import { introStagingAt, introCarPoseAt, outroStagingAt } from "../cinematic-staging.js?v=222";
+
+export function placeCinemaCar(car, {x, z, yaw}, ground) {
+ const halfTrack = 1.1, halfWheelbase = 1.35;
+ const wheels = [-halfTrack, halfTrack].flatMap(side =>
+  [-halfWheelbase, halfWheelbase].map(axle => new THREE.Vector3(side, .03, axle)));
+ const base = new THREE.Matrix4().makeRotationY(yaw).setPosition(x, 0, z);
+ const [rearLeft, frontLeft, rearRight, frontRight] = wheels.map(wheel => {
+  const point = wheel.clone().applyMatrix4(base);
+  return ground(point.x, point.z);
+ });
+ const pitch = Math.atan2(rearLeft + rearRight - frontLeft - frontRight, 4 * halfWheelbase);
+ const roll = Math.atan2(rearRight + frontRight - rearLeft - frontLeft, 4 * halfTrack);
+ car.rotation.set(pitch, yaw, roll, 'YXZ');
+ car.position.set(x, 0, z);
+ car.updateMatrix();
+
+ // The wheels support the car, with extra clearance for ridges between the axles.
+ const underside = [-1.05, 0, 1.05].flatMap(side =>
+  [-2.1, -1.05, 0, 1.05, 2.1].map(axle => new THREE.Vector3(side, .4, axle)));
+ car.position.y = Math.max(...[...wheels, ...underside].map(sample => {
+  sample.applyMatrix4(car.matrix);
+  return ground(sample.x, sample.z) - sample.y;
+ })) + .015;
+}
+
 
 // Owns 2 bindings. See docs/architecture.md for startup order.
 export function createModule(runtime){
-
-function parkOutroCar(movie, carZ) {
- const car = movie.car;
- const ground = runtime.groundSurfaceHeightAt;
- const halfTrack = 1.1, halfWheelbase = 1.35;
- const wheels = [-halfTrack, halfTrack].flatMap(x => [-halfWheelbase, halfWheelbase].map(z => ({ x, z, y: ground(x, carZ + z) })));
- const [rearLeft, frontLeft, rearRight, frontRight] = wheels.map(wheel => wheel.y);
- const pitch = Math.atan2(rearLeft + rearRight - frontLeft - frontRight, 4 * halfWheelbase);
- const roll = Math.atan2(rearRight + frontRight - rearLeft - frontLeft, 4 * halfTrack);
- car.rotation.set(pitch, 0, roll);
- car.position.set(0, 0, carZ);
- car.updateMatrix();
- car.position.y = Math.max(...wheels.map(wheel => {
-  const contact = new THREE.Vector3(wheel.x, .03, wheel.z).applyMatrix4(car.matrix);
-  return ground(contact.x, contact.z) - contact.y;
- })) + .015;
- movie.carParked = true;
-}
 
 function updateCinematic(now,look){if(!runtime.movie)return;const m=runtime.movie,t=m.elapsedOverride??(m.introSequence?m.introSequence.sceneTime(now):(now-m.start)/1000);m.elapsed=t;const ease=runtime.movieEase;
  const world=(x,y,z)=>runtime.movieRoot.localToWorld(new THREE.Vector3(x,y,z));let from,to,target,k;
@@ -32,16 +39,16 @@ function updateCinematic(now,look){if(!runtime.movie)return;const m=runtime.movi
  from=world(4,3.2,5);to=world(3,2.4,4);target=world(0,.4,0);runtime.camera.position.lerpVectors(from,to,ease(t/4));runtime.camera.up.set(0,1,0);runtime.camera.lookAt(target);updateCinematicLamp(m);runtime.protectCinematicAction(m);return
  }else if(m.kind==='storm'){const k=ease(t/6),a=t*4,r=2+k*2;m.hero.position.set(Math.cos(a)*r,k*12+.2,Math.sin(a)*r);m.hero.rotation.set(.18,a+Math.PI/2,Math.sin(t*2)*.35);from=world(-13,8,18);to=world(-15,11,19);target=world(0,6,0);runtime.camera.position.lerpVectors(from,to,ease(t/6));runtime.camera.up.set(0,1,0);runtime.camera.lookAt(target);updateCinematicLamp(m);runtime.protectCinematicAction(m);return
  }else if(m.kind==='intro'){
-  runtime.camera.fov=t>=12&&t<15?65:48;runtime.camera.updateProjectionMatrix();const stage=introStagingAt(t);m.car.position.z=stage.carZ;for(const light of m.car.userData.headlights)light.intensity=stage.headlights?32:0;for(const lens of m.car.userData.headlightLenses){lens.material.color.set(stage.headlights?0xffefcb:0x8e9a97);if(lens.material.emissive)lens.material.emissiveIntensity=stage.headlights?1:0}
+  runtime.camera.fov=t>=12&&t<15?65:48;runtime.camera.updateProjectionMatrix();const stage=introStagingAt(t);if(!m.carParked||t<4){placeCinemaCar(m.car,introCarPoseAt(stage.carZ,runtime.level),runtime.groundSurfaceHeightAt);m.carParked=t>=4;}for(const light of m.car.userData.headlights)light.intensity=stage.headlights?32:0;for(const lens of m.car.userData.headlightLenses){lens.material.color.set(stage.headlights?0xffefcb:0x8e9a97);if(lens.material.emissive)lens.material.emissiveIntensity=stage.headlights?1:0}
   m.hero.visible=stage.hero.visible;const heroGround=Math.max(0,runtime.terrainHeightAt(stage.hero.x,stage.hero.z));m.hero.position.set(stage.hero.x,heroGround+.04,stage.hero.z);
   stage.people.forEach((q,i)=>{const p=m.people[i];p.visible=q.visible;const ground=Math.max(0,runtime.terrainHeightAt(q.x,q.z));p.position.set(q.x,ground,q.z);p.rotation.set(q.spread*.35,q.yaw,0);const model=p.children.find(c=>c.isGroup)||p;model.children.filter(o=>o.isMesh&&o.position.y<.9&&o.position.y>.2&&Math.abs(o.position.x)>.1).forEach((leg,j)=>leg.rotation.x=q.running?Math.sin(t*12+i+j*Math.PI)*.6:q.walking?Math.sin(t*7+i+j*Math.PI)*.32:0)});
   stage.boars.forEach((q,i)=>{const b=m.boars[i];b.g.visible=q.visible;const ground=Math.max(0,runtime.terrainHeightAt(q.x,q.z));b.g.position.set(q.x,ground,q.z);b.g.rotation.y=q.yaw;b.g.scale.setScalar(q.scale??1);b.b.rotation.z=q.visible?Math.sin(t*14+i)*.025:0});
   m.picnic.visible=stage.blanketVisible;m.picnic.scale.set(stage.blanketScale,1,stage.blanketScale);m.picnic.children.forEach((o,i)=>{if(i>0)o.visible=stage.foodVisible});
-  if(t<4){from=world(10,5,24);to=world(7,3.6,15);target=world(0,1,m.car.position.z);k=ease(t/4)}else if(t<8){from=world(-16,3.6,14);to=world(-14,2.5,12);target=world(-9,1.2,6.5);k=ease((t-4)/4)}else if(t<12){from=world(5,2.8,-2);to=world(4,2.2,3);target=world(0,.8,m.boars[0].g.position.z);k=ease((t-8)/4)}else if(t<15){from=world(0,13,29);to=world(0,15,31);target=world(0,1,13);k=ease((t-12)/3)}else{from=world(-5.2,1.9,10);to=world(-6.2,1.7,8.8);target=world(-8,.8,6);k=ease((t-15)/3)}
+  if(t<4){from=world(10,5,24);to=world(7,3.6,15);target=world(m.car.position.x,m.car.position.y+1,m.car.position.z);k=ease(t/4)}else if(t<8){from=world(-16,3.6,14);to=world(-14,2.5,12);target=world(-9,1.2,6.5);k=ease((t-4)/4)}else if(t<12){from=world(5,2.8,-2);to=world(4,2.2,3);target=world(0,.8,m.boars[0].g.position.z);k=ease((t-8)/4)}else if(t<15){from=world(0,13,29);to=world(0,15,31);target=world(0,1,13);k=ease((t-12)/3)}else{from=world(-5.2,1.9,10);to=world(-6.2,1.7,8.8);target=world(-8,.8,6);k=ease((t-15)/3)}
  }else if(m.kind==='outro'){
   const flee=ease(t/4);m.fleeingBoss.g.position.set(-5-flee*26,0,1-flee*24);m.fleeingBoss.g.rotation.y=Math.atan2(-26,-24);m.fleeingBoss.g.visible=t<4;m.fleeingBoss.b.rotation.z=Math.sin(now*.017)*.07;
   runtime.scene.background.copy(m.saved.sky).lerp(new THREE.Color(0xdfb18f),ease(t/15));runtime.scene.fog.color.copy(runtime.scene.background);runtime.sun.intensity=Math.max(.38,m.saved.sun+ease(t/12)*1.35);runtime.hemi.intensity=Math.max(.65,m.saved.hemi+ease(t/12)*.9);
-  m.boars[0].g.position.set(3.1,0,5);m.boars[0].g.rotation.y=Math.PI;m.boars[0].g.visible=true;const stage=outroStagingAt(t);if(!m.carParked)parkOutroCar(m,stage.carZ);m.hero.visible=true;m.hero.position.set(stage.hero.x,0,stage.hero.z);m.hero.rotation.y=0;
+  m.boars[0].g.position.set(3.1,0,5);m.boars[0].g.rotation.y=Math.PI;m.boars[0].g.visible=true;const stage=outroStagingAt(t);if(!m.carParked){placeCinemaCar(m.car,{x:0,z:stage.carZ,yaw:0},runtime.groundSurfaceHeightAt);m.carParked=true;}m.hero.visible=true;m.hero.position.set(stage.hero.x,0,stage.hero.z);m.hero.rotation.y=0;
   stage.people.forEach((q,i)=>{const person=m.people[i];person.visible=true;person.position.set(q.x,0,q.z);person.rotation.y=q.yaw;const model=person.children.find(c=>c.isGroup)||person;model.children.filter(o=>o.isMesh&&o.position.y<.9&&o.position.y>.2&&Math.abs(o.position.x)>.1).forEach((leg,j)=>leg.rotation.x=q.walking?Math.sin(t*10+j*Math.PI)*.4:0)});
   for(const actor of [m.hero,m.boars[0].g,...m.people]){
    actor.position.y=runtime.terrainHeightAt(actor.position.x,actor.position.z);

@@ -2268,6 +2268,7 @@ export const GAME_MODULES=[
       "protectCinematicAction"
     ],
     "dependencies": [
+      "level",
       "apples",
       "block",
       "boarFormTime",
@@ -2289,6 +2290,7 @@ export const GAME_MODULES=[
       "friend",
       "hasFlashlight",
       "hemi",
+      "houseObjects",
       "insideBed",
       "lairObstacles",
       "lakeExitProps",

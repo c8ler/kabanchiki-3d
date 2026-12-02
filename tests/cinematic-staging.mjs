@@ -27,3 +27,24 @@ test('intro boars keep running until the camera cuts away',()=>{
  }
  assert.ok(introStagingAt(15).boars.every(boar=>!boar.visible));
 });
+
+test('the intro car turns with the trail and clears the terrain along its whole drive', async () => {
+ const { introCarPoseAt } = await import('../src/cinematic-staging.js');
+ const { placeCinemaCar } = await import('../src/runtime/cinematic-animation.js');
+ const { WorldSurface, roadCenterAt, roadHalfWidthAt } = await import('../src/world-surface.js');
+ const { Group, Vector3 } = await import('../vendor/three/three.module.min.js');
+ const car = new Group();
+ for (const level of [1, 2, 3, 4, 5, 6]) {
+  const surface = new WorldSurface(level), ground = (x, z) => surface.height(x, z);
+  for (let t = 0; t <= 4; t += .05) {
+   const pose = introCarPoseAt(introStagingAt(t).carZ, level);
+   assert.ok(Math.abs(pose.x - roadCenterAt(level, pose.z)) < roadHalfWidthAt(pose.z) + (pose.z < 14 ? .65 : 0));
+   placeCinemaCar(car, pose, ground);
+   for (const x of [-1.1, 1.1]) for (const z of [-1.35, 1.35]) {
+    const wheel = car.localToWorld(new Vector3(x, .03, z));
+    assert.ok(wheel.y >= ground(wheel.x, wheel.z));
+   }
+  }
+  assert.equal(introCarPoseAt(10, level).x, 0);
+ }
+});
