@@ -1,3 +1,4 @@
+import { introCarPoseAt } from '../cinematic-staging.js?v=222';
 import {cinematicShot} from "../cinematic-support.js?v=222";
 import { reunionProfile } from "../family-reunion.js?v=222";
 import { CinematicTreeGuard } from "../cinematic-tree-guard.js?v=222";
@@ -40,16 +41,21 @@ runtime.movieRoot.add(hero);runtime.movie.hero=hero;
   for(let i=0;i<4;i++){const person=runtime.cinemaPerson(i);person.position.set([-2.6,2.7,-1.3,1.2][i],0,[7,7,5.3,6][i]);person.rotation.y=Math.PI;runtime.movie.people.push(person)}
   runtime.movie.car=runtime.cinemaCar();runtime.movie.car.position.set(0,0,kind==='intro'?24:10);runtime.movie.car.rotation.set(0,Math.PI,0);
   for(let i=0;i<(kind==='intro'?3:1);i++){const b=runtime.makeBoar(0,0,kind==='outro');runtime.scene.remove(b.g);b.aura.visible=false;b.bolt.visible=false;runtime.movieRoot.add(b.g);b.g.position.set((i-1)*2,0,-12-i*2);runtime.movie.boars.push(b)}
-  if(kind==='outro'){
-   // Reserve clear ground for the parked car and the family walking up to it.
-   const clearing=new THREE.Box3(new THREE.Vector3(-5.4,-Infinity,2),new THREE.Vector3(5.4,Infinity,13.4));
+  if(kind==='intro'||kind==='outro'){
+   // Clear the driven corridor for the forest arrival and the parking area for the finale.
+   const clearings=kind==='intro'?Array.from({length:29},(_,i)=>{
+    const {x,z}=introCarPoseAt(10+i*.5,runtime.level);
+    return new THREE.Box3(new THREE.Vector3(x-2.8,-Infinity,z-2.8),new THREE.Vector3(x+2.8,Infinity,z+2.8));
+   }):[new THREE.Box3(new THREE.Vector3(-5.4,-Infinity,2),new THREE.Vector3(5.4,Infinity,13.4))];
    const objects=new Set([
     ...runtime.rockPositions.map(q=>q[3]),...runtime.mountainObstacles.map(q=>q[3].parent),
-    ...runtime.lairObstacles.map(q=>q[3]),...runtime.treeObjects,
+    ...runtime.lairObstacles.map(q=>q[3]),...runtime.treeObjects,...runtime.houseObjects,
     ...runtime.craftWorld.items.map(item=>item.g)
    ]);
    for(const object of objects){
-    if(!object?.visible||object.parent?.visible===false||!clearing.intersectsBox(new THREE.Box3().setFromObject(object)))continue;
+    if(!object?.visible||object.parent?.visible===false)continue;
+    const bounds=new THREE.Box3().setFromObject(object);
+    if(!clearings.some(clearing=>clearing.intersectsBox(bounds)))continue;
     saved.visibility.push([object,object.visible]);object.visible=false;
    }
   }
