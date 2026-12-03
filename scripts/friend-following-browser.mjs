@@ -8,6 +8,11 @@ for(const engine of process.env.BROWSER==='chromium'?[chromium]:process.env.BROW
   for(const kind of ['gap','u','near']){let r=await qa('v229Setup',kind);assert.equal(r.needed,true);r=await qa('v229Step',25);assert.ok(r.distance<3,JSON.stringify({kind,...r}));assert.equal(r.bad,0,JSON.stringify({kind,...r}));if(kind==='gap'){assert.equal(r.everCompact,true);r=await qa('v229Expand');assert.equal(r.compact,false);assert.ok(r.distance<3)}}
   let r=await qa('v229Door');assert.equal(r.closed,false);assert.ok(r.position[2]>2.4&&r.distance<7,JSON.stringify(r));assert.equal(r.bad,0);
   r=await qa('v229Water');assert.equal(r.hp,r.before);assert.equal(r.escaping,false);assert.ok(r.distance<3,JSON.stringify(r));assert.equal(r.bad,0);
+  for(const fps of [30,60]){
+   const walk=await qa('v229SteadyWalk',fps);
+   assert.ok(walk.stops===0&&walk.backwards===0&&walk.low>3.9&&walk.high<4.5,JSON.stringify(walk));
+   console.log('PASS companion steady walk',JSON.stringify(walk));
+  }
   for(let level=1;level<=6;level++)for(const [fps,reverse] of [[30,false],[60,true]]){
    const orbit=await qa('v229Orbit',level,fps,reverse,reverse);
    assert.ok(orbit.distance<3.5&&orbit.bad===0&&orbit.minGap>.8&&orbit.longestStall<4.5,JSON.stringify(orbit));

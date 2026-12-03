@@ -8,6 +8,7 @@ import { Knockback } from "../knockback.js?v=222";
 export function createModule(runtime){
  let friendKnockbackActive,friendYield,friendYieldActive,friendYieldOwner;
  const friendTrail=new FriendTrail();
+ let playerPace=0,lastPlayerPoint=null;
 
 function companionOutdoorGoal(friend, x, z) {
  const house = companionHouseAt(companionHouseZones(runtime), x, z, .65);
@@ -65,7 +66,7 @@ function updateFriendYield(dx,dz,dt){
  const canMove=(x,z)=>Math.abs(x)<42.7&&Math.abs(z)<42.7&&!runtime.boarSceneryBlockedAt(runtime.friend,x,z)&&!runtime.blockedByBoar(x,z,runtime.friend,.72);
  const result=friendYield.step({x:ox,z:oz,playerX:runtime.boy.position.x,playerZ:runtime.boy.position.z,dx,dz,dt,canMove});
  friendYieldActive=result.active&&result.moved;
- if(result.moved){runtime.friend.g.position.x=result.x;runtime.friend.g.position.z=result.z;const target=Math.atan2(result.x-ox,result.z-oz),angle=Math.atan2(Math.sin(target-runtime.friend.g.rotation.y),Math.cos(target-runtime.friend.g.rotation.y));runtime.friend.g.rotation.y+=angle*(1-Math.exp(-6*dt));runtime.friend.graze=0;runtime.friend.b.rotation.x*=Math.exp(-10*dt);runtime.friend.b.position.y*=Math.exp(-10*dt)}
+ if(result.moved){runtime.friend.g.position.x=result.x;runtime.friend.g.position.z=result.z;const target=Math.atan2(result.x-ox,result.z-oz),angle=Math.atan2(Math.sin(target-runtime.friend.g.rotation.y),Math.cos(target-runtime.friend.g.rotation.y));const yaw=runtime.friend.g.rotation.y+angle*(1-Math.exp(-6*dt));if(!runtime.boarSceneryBlockedAt(runtime.friend,result.x,result.z,yaw)&&!runtime.blockedByBoar(result.x,result.z,runtime.friend,.72,yaw))runtime.friend.g.rotation.y=yaw;runtime.friend.graze=0;runtime.friend.b.rotation.x*=Math.exp(-10*dt);runtime.friend.b.position.y*=Math.exp(-10*dt)}
 }
 
 
@@ -82,9 +83,14 @@ function prepareFriendPassage(f,tx,tz,dt){
  f.passageMode=false;const safe=!runtime.boarSceneryBlockedAt(f,p.x,p.z)&&!runtime.blockedByBoar(p.x,p.z,f)&&(runtime.mountedFriend||!runtime.boarPlayerContact(f));f.passageMode=true;
  if(safe)compactFriend(f,false);
 }
-function resetFriendTrail(){friendTrail.reset(runtime.level)}
+function resetFriendTrail(){friendTrail.reset(runtime.level);playerPace=0;lastPlayerPoint=null}
 function updateFriendTrail(dt){
  if(friendTrail.level!==runtime.level)resetFriendTrail();
+ const {x,z}=runtime.boy.position;
+ const distance=lastPlayerPoint?Math.hypot(x-lastPlayerPoint.x,z-lastPlayerPoint.z):0;
+ const pace=dt>0&&distance<2?Math.min(8.2,distance/dt):0;
+ playerPace+=(pace-playerPace)*(1-Math.exp(-9*dt));
+ lastPlayerPoint={x,z};
  if(runtime.py<.6&&!runtime.mountedFriend&&!runtime.hurricaneCarry&&!runtime.islandFlight.active)friendTrail.record(runtime.boy.position,runtime.level);
  if(runtime.friend?.g){runtime.friend.followManaged=true;if(runtime.friend.passageMode)prepareFriendPassage(runtime.friend,runtime.boy.position.x,runtime.boy.position.z,dt)}
 }
@@ -92,7 +98,11 @@ function friendFollowingNeeded(){
  if(!runtime.friend?.g)return false;const a=runtime.friend.g.position,b=runtime.boy.position;
  const outdoor=companionOutdoorGoal(runtime.friend,b.x,b.z);
  if(outdoor.x!==b.x||outdoor.z!==b.z)return Math.hypot(a.x-outdoor.x,a.z-outdoor.z)>.65;
- return Math.hypot(a.x-b.x,a.z-b.z)>2.8||!runtime.clearWallLine({x:a.x,y:a.y+.8,z:a.z},{x:b.x,y:b.y+.8,z:b.z});
+ const distance=Math.hypot(a.x-b.x,a.z-b.z);
+ const line=runtime.clearWallLine({x:a.x,y:a.y+.8,z:a.z},{x:b.x,y:b.y+.8,z:b.z});
+ const threshold=runtime.friend.followingPlayer?(playerPace>.35?2.45:2.9):3.1;
+ runtime.friend.followingPlayer=distance>threshold||!line;
+ return runtime.friend.followingPlayer;
 }
 function recoverFollower(friend, goal, distance, dt) {
  const progress=friend.followProgress;
@@ -128,14 +138,20 @@ function moveFriendAroundObstacles(tx,tz,speed,dt,followTrail=true){
  const p=f.g.position,key=runtime.worldEpoch+':'+runtime.craftWorld.epoch+':'+runtime.familyDoor?.userData.closed+':'+runtime.homeParts?.door?.userData.closed+':'+Math.round(p.y*5);
  f.followNavAge=(f.followNavAge||0)+dt;const changed=key!==f.followNavKey;
  if(changed||!f.followNav||f.followNavAge>.35){f.followNav=runtime.companionNavBlocked(f);f.followNavKey=key;f.followNavAge=0}
- f.trailThink=(f.trailThink||0)-dt;if(changed||f.trailThink<=0||(f.trailTarget&&Math.hypot(p.x-f.trailTarget.x,p.z-f.trailTarget.z)<.16)){f.trailTarget=friendTrail.target(p,{x:tx,z:tz},f.followNav);f.trailThink=.18}
+ f.trailThink=(f.trailThink||0)-dt;if(changed||f.trailThink<=0||(f.trailTarget&&Math.hypot(p.x-f.trailTarget.x,p.z-f.trailTarget.z)<.16)){f.trailTarget=friendTrail.target(p,{x:tx,z:tz},f.followNav);f.trailDirect=f.trailTarget?.x===tx&&f.trailTarget?.z===tz;f.trailThink=.18}
  const isFollowing=followTrail&&Math.hypot(tx-runtime.boy.position.x,tz-runtime.boy.position.z)<.1;
  const d=Math.hypot(tx-p.x,tz-p.z);
  if(isFollowing&&recoverFollower(f,{x:tx,z:tz},d,dt))return true;
  const target=followTrail&&f.trailTarget&&!f.followUseRoute?{...f.trailTarget}:null;
- if(isFollowing){
+ if(isFollowing&&target&&f.trailDirect){
+  // Use the live position during open-ground following, even between trail searches.
+  if(d<=2.55)return false;
+  target.x=tx-(tx-p.x)/d*2.55;
+  target.z=tz-(tz-p.z)/d*2.55;
+  speed=Math.max(0,Math.min(8.2,playerPace+(d-2.85)*2.1));
+  if(speed<.08)return false;
+ }else if(isFollowing){
   speed=Math.max(speed,Math.min(8.2,5.4+Math.max(0,d-5)*.35));
-  if(target&&Math.hypot(target.x-tx,target.z-tz)<.01&&d>2.7){target.x=tx-(tx-p.x)/d*2.7;target.z=tz-(tz-p.z)/d*2.7}
  }
  f.friendTrailTarget=target;f.graze=0;
  try{

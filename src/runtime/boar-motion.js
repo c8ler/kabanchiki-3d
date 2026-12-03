@@ -49,7 +49,9 @@ function moveBoarToward(f,tx,tz,speed,dt){if(f.monsterFocus&&!f.flee&&!f.exitBre
  f.tightEscape=null;
  const target=f.followManaged&&f.friendTrailTarget||f.route.next(point,goal,navBlocked,dt,{epoch:f.followManaged?runtime.worldEpoch+':'+runtime.craftWorld.epoch+':'+runtime.familyDoor?.userData.closed+':'+runtime.homeParts?.door?.userData.closed:runtime.worldEpoch,step:f.followManaged?.4:runtime.level===3?.5:.8});
  if(!target){f.route.record(0,dt);return false;}
- const vx=target.x-ox,vz=target.z-oz,len=Math.hypot(vx,vz),desired=Math.atan2(vx,vz),heading=smoothHeading(f.g.rotation.y,desired,dt),stepSize=Math.min(speed*dt,len);
+ const vx=target.x-ox,vz=target.z-oz,len=Math.hypot(vx,vz);
+ if(len<1e-6){f.route.record(0,dt);return false;}
+ const desired=Math.atan2(vx,vz),heading=smoothHeading(f.g.rotation.y,desired,dt),stepSize=Math.min(speed*dt,len);
  let valid=true;const count=Math.max(1,Math.ceil(stepSize/.055));
  const delta=Math.atan2(Math.sin(heading-f.g.rotation.y),Math.cos(heading-f.g.rotation.y));
  const slices=Math.max(count,Math.ceil(Math.abs(delta)/.06));
