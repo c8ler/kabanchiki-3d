@@ -1,3 +1,4 @@
+import { isIntroBlanketArea } from '../cinematic-staging.js?v=222';
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { riverCenterAt, lakeInletDepthAt, lakeRadiusAt } from "../world-surface.js?v=222";
 
@@ -37,12 +38,12 @@ function syncWorldGeneration(lv){
   runtime.treeObjects.forEach((t,i)=>{
     if(!baseTreeVisible(i)){t.visible=false;return}
     const x=t.position.x,z=t.position.z;
-    t.visible=keepsRoadClear(x,z,2)&&!(lv===2&&(lakeRadiusAt(x,z)<15.3||lakeInletDepthAt(x,z)>.001))&&!(lv===4&&Math.abs(z-riverCenterAt(x))<6.5)&&!zones.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+1.35);
+    t.visible=(lv>2||!isIntroBlanketArea(x,z,1.9))&&keepsRoadClear(x,z,2)&&!(lv===2&&(lakeRadiusAt(x,z)<15.3||lakeInletDepthAt(x,z)>.001))&&!(lv===4&&Math.abs(z-riverCenterAt(x))<6.5)&&!zones.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+1.35);
   });
   for(const rp of runtime.rockPositions){
-    const [x,z,r,m]=rp;if(!m)continue;if(m.userData.biomeLevel){m.visible=m.userData.biomeLevel===lv&&keepsRoadClear(x,z,r+1);continue}
+    const [x,z,r,m]=rp;if(!m)continue;if(m.userData.biomeLevel){m.visible=m.userData.biomeLevel===lv&&(lv>2||!isIntroBlanketArea(x,z,r+.5))&&keepsRoadClear(x,z,r+1);continue}
     const shape=runtime.rockShape(m);
-    m.visible=keepsRoadClear(x,z,Math.max(shape.ax,shape.az)+1)&&!(lv===2&&(lakeRadiusAt(x,z)<15.0||lakeInletDepthAt(x,z)>.001))&&!(lv===4&&Math.abs(z-riverCenterAt(x))<5.5)&&!zones.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+r+.45);
+    m.visible=(lv>2||!isIntroBlanketArea(x,z,Math.max(shape.ax,shape.az)+.5))&&keepsRoadClear(x,z,Math.max(shape.ax,shape.az)+1)&&!(lv===2&&(lakeRadiusAt(x,z)<15.0||lakeInletDepthAt(x,z)>.001))&&!(lv===4&&Math.abs(z-riverCenterAt(x))<5.5)&&!zones.some(q=>Math.hypot(x-q.x,z-q.z)<q.r+r+.45);
   }
 }
  return {

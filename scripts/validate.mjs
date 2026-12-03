@@ -25,7 +25,7 @@ const checks=[
  ['forage road runtime audit',/function runForageRoadAudit/.test(game)&&/__KABANCHIKI_FORAGE_ROAD_AUDIT__/.test(game)&&/forageRoadAudit/.test(game)],
  ['version v231',/GAME_VERSION='v231'/.test(game)],
  ['damage sound feedback',/function playerDamageSound\(\)/.test(game)&&/function playerHitFeedback\([^)]*\)\{[^}]*playerDamageSound\(\)/.test(game)],
- ['level visibility before apple spawn',/syncWorldGeneration\(n\);if\(n===1\)prepareOpeningClearing\(\);if\(n>=2&&n<=5\)prepareLakeExit\(\);rebuildWorldSurface\(\);\nseedForage\(\)/.test(game)],
+ ['level visibility before apple spawn',/syncWorldGeneration\(n\);if\(n===1\)prepareOpeningClearing\(\);if\(n>=2&&n<=5\)prepareLakeExit\(\);rebuildWorldSurface\(\);\nsyncArrivalCamp\(n\);seedForage\(\)/.test(game)],
  ['hidden-tree apple rejected',/tree\.visible===false/.test(game)&&/apple-hidden-tree/.test(game)&&/br\.parent!==tree/.test(game)],
  ['apple repair keeps new twig',/a\.branch=p\[3\]/.test(game)&&/a\.tree=p\[4\]/.test(game)],
  ['world integrity audit',/runWorldIntegrityAudit/.test(game)&&/worldAudit/.test(game)],

@@ -17,7 +17,7 @@ function loadLevel(n){const previousResources=captureSceneResources(runtime.scen
 const enemyCounts=[3,4,5,5,6,1];const enemyCount=n===1||n===6?1:Math.max(1,Math.min(8,Math.round(enemyCounts[n-1]*runtime.diffCfg().enemyMult)));runtime.levelBoarsTotal=enemyCount;const spawnSets=[[-18,-10],[18,-13],[-15,-25],[16,-29],[-20,-36],[20,-39],[-8,-42],[9,-43]];if(n<6){for(let i=0;i<enemyCount;i++){const pos=n===1?[-6,14]:[spawnSets[i][0],Math.max(-31,spawnSets[i][1])];const foe=runtime.makeBoar(pos[0],pos[1],false);if(n===1){foe.openingBoar=true;foe.roamPause=999;foe.roamTimer=999}runtime.foes.push(foe)}}else{const b=runtime.makeBoar(0,-31,false);b.g.scale.setScalar(2.3);b.hp=BOSS_HITS[runtime.selectedDiff];b.maxHp=b.hp;b.isBoss=true;b.baseSpeed=2.05;b.rage=1;runtime.foes.push(b)}
 // v112: tree visibility must be finalized before spawning apples. Otherwise an apple can be attached to a tree that this level hides.
 for(const h of runtime.houseObjects){if(h!==runtime.familyHideout)runtime.setHouseTransparent(h,false);h.visible=(n===3)};runtime.setDadHouseCutaway(false);for(const o of runtime.biomeObjects)o.visible=(o.userData.biomeLevel===n);runtime.syncWorldGeneration(n);if(n===1)runtime.prepareOpeningClearing();if(n>=2&&n<=5)runtime.prepareLakeExit();runtime.rebuildWorldSurface();
-runtime.seedForage();runtime.tagStormTargetsForCurrentLocation();
+runtime.syncArrivalCamp(n);runtime.seedForage();runtime.tagStormTargetsForCurrentLocation();
 // v120: family members use safe randomized places instead of one repeated coordinate per map.
 // Dad remains tied to the enterable hideout, while the hideout itself can move between safe village plots.
 const familyCounts=[1,0,1,0,2,0],familyRoles={1:[0],3:[2],5:[1,3]};runtime.levelFamilyTotal=familyCounts[n-1];

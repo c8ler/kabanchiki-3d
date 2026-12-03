@@ -41,7 +41,7 @@ export function createModule(runtime){
   runtime.treeSolidMeshes.push(...sandboxVisual.userData.solids);runtime.rockPositions.push(...sandboxVisual.userData.rocks);
   for(const [,,,m]of sandboxVisual.userData.rocks)m.visible=true;
   runtime.craftWorld.visible(SECRET_LEVEL);runtime.catLife.root.visible=false;runtime.birdLife.root&&(runtime.birdLife.root.visible=false);
-  runtime.portalObj.g.visible=false;runtime.roadSurface.visible=runtime.roadEdge.visible=false;
+  runtime.portalObj.g.visible=false;runtime.roadSurface.visible=runtime.roadEdge.visible=false;runtime.syncArrivalCamp(7);
   runtime.currentSeason='summer';runtime.seasonVisual.visible=false;runtime.levelTime=0;runtime.weatherStage=0;runtime.weatherGroup.visible=false;runtime.tornadoState.reset();
   runtime.$('pauseSeason').closest('label').hidden=true;creativeNight=false;runtime.scene.background.set(0xb1a8e0);runtime.scene.fog.color.copy(runtime.scene.background);runtime.scene.fog.near=40;runtime.scene.fog.far=120;
   runtime.sun.intensity=2;runtime.hemi.intensity=1.8;runtime.ground.material.color.set(0xcbd2eb);
