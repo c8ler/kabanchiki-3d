@@ -66,7 +66,7 @@ function updateFriendYield(dx,dz,dt){
  const canMove=(x,z)=>Math.abs(x)<42.7&&Math.abs(z)<42.7&&!runtime.boarSceneryBlockedAt(runtime.friend,x,z)&&!runtime.blockedByBoar(x,z,runtime.friend,.72);
  const result=friendYield.step({x:ox,z:oz,playerX:runtime.boy.position.x,playerZ:runtime.boy.position.z,dx,dz,dt,canMove});
  friendYieldActive=result.active&&result.moved;
- if(result.moved){runtime.friend.g.position.x=result.x;runtime.friend.g.position.z=result.z;const target=Math.atan2(result.x-ox,result.z-oz),angle=Math.atan2(Math.sin(target-runtime.friend.g.rotation.y),Math.cos(target-runtime.friend.g.rotation.y));runtime.friend.g.rotation.y+=angle*(1-Math.exp(-6*dt));runtime.friend.graze=0;runtime.friend.b.rotation.x*=Math.exp(-10*dt);runtime.friend.b.position.y*=Math.exp(-10*dt)}
+ if(result.moved){runtime.friend.g.position.x=result.x;runtime.friend.g.position.z=result.z;const target=Math.atan2(result.x-ox,result.z-oz),angle=Math.atan2(Math.sin(target-runtime.friend.g.rotation.y),Math.cos(target-runtime.friend.g.rotation.y));const yaw=runtime.friend.g.rotation.y+angle*(1-Math.exp(-6*dt));if(!runtime.boarSceneryBlockedAt(runtime.friend,result.x,result.z,yaw)&&!runtime.blockedByBoar(result.x,result.z,runtime.friend,.72,yaw))runtime.friend.g.rotation.y=yaw;runtime.friend.graze=0;runtime.friend.b.rotation.x*=Math.exp(-10*dt);runtime.friend.b.position.y*=Math.exp(-10*dt)}
 }
 
 
