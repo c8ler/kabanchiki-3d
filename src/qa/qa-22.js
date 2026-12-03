@@ -16,6 +16,30 @@ export function createQaPart(runtime){
  v229Expand(){runtime.boy.position.set(.13,0,-14);return step(7)},
  v229Door(){setup.call(this);const item=runtime.craftWorld.create('house',0,0,0,3);runtime.friend.g.position.set(0,0,8);runtime.boy.position.set(0,0,-.5);for(let i=0;i<200;i++){runtime.craftWorld.update(.05,i*.05,3,()=>0,()=>false,runtime.boy.position,runtime.friend.g.position);step(.05)}return{closed:item.doorRig.closed,...state()}},
  v229Water(){setup.call(this,2);runtime.friend.g.position.set(0,0,0);runtime.boy.position.set(18,0,18);const before=runtime.friendHP;for(let i=0;i<600;i++){runtime.updateBoarWater(.1);runtime.settleBoarOnGround(runtime.friend)}return{before,escaping:runtime.friend.waterEscaping,...step(15)}},
+ v229SteadyWalk(fps=60){
+  setup.call(this,3);
+  const dt=1/fps;
+  runtime.boy.position.set(0,0,20);
+  runtime.friend.g.position.set(0,0,23.2);
+  runtime.friend.g.rotation.y=Math.PI;
+  runtime.resetFriendTrail();
+  let stops=0,low=Infinity,high=0,backwards=0;
+  for(let i=0;i<5*fps;i++){
+   runtime.boarCollisionEpoch++;
+   runtime.boy.position.z-=4.2*dt;
+   runtime.updateFriendTrail(dt);
+   const p=runtime.friend.g.position,before=p.z;
+   if(runtime.friendFollowingNeeded())runtime.moveFriendAroundObstacles(runtime.boy.position.x,runtime.boy.position.z,3.6,dt);
+   runtime.settleBoarOnGround(runtime.friend);
+   const advance=(before-p.z)/dt;
+   if(i>=2*fps){
+    if(advance<.3)stops++;
+    if(advance<-.01)backwards++;
+    low=Math.min(low,advance);high=Math.max(high,advance);
+   }
+  }
+  return {fps,stops,backwards,low,high,...state()};
+ },
  v229Orbit(n=1,fps=30,reverse=false,aroundRock=false){
   setup.call(this,n);
   const x=12,z=25,dt=1/fps,r=4.8,steps=Math.ceil(9/dt);
