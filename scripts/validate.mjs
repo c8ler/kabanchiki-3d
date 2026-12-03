@@ -16,7 +16,7 @@ const checks=[
  ['v229 calm friend with reachable rest position',/function friendFollowingNeeded\(/.test(game)&&/!clearWallLine\(/.test(game)&&/Math\.exp\(-3\.2\*dt\)/.test(game)],
 
  ['v207 desktop mouse actions',/e\.button===0[^}]*feed\(\)/s.test(game)&&/e\.button===2[^}]*queuePlayerJump\(\)/s.test(game)],
- ['opening cinematic follows rendered terrain',/if\(!started\)rebuildWorldSurface\(\)/.test(game)&&/heroGround=groundSurfaceHeightAt/.test(game)&&/const ground=groundSurfaceHeightAt\(q\.x,q\.z\)/.test(game)],
+ ['opening cinematic follows rendered terrain',/if\(!started\)refreshBlastSurface\(\)/.test(game)&&/heroGround=groundSurfaceHeightAt/.test(game)&&/const ground=groundSurfaceHeightAt\(q\.x,q\.z\)/.test(game)],
  ['v207 intro boar entrance',/b\.g\.scale\.setScalar\(q\.scale\?\?1\)/.test(game)],
 
  ['lake has no mushrooms',/level===2&&type==='mushroom'/.test(game)&&/lake-mushroom/.test(game)],
