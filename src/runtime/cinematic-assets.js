@@ -1,5 +1,5 @@
 import { INTRO_BLANKET, INTRO_CAR_PARK_Z, introCarPoseAt } from '../cinematic-staging.js?v=222';
-import { placeCinemaCar } from './cinematic-animation.js?v=224';
+import { placeCinemaCar } from './cinematic-animation.js?v=233';
 import * as THREE from "../../vendor/three/three.module.min.js";
 
 // Owns 19 bindings. See docs/architecture.md for startup order.

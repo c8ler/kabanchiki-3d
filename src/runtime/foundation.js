@@ -60,7 +60,7 @@ window.__gameLoadProgress?.(84);
 
 /* init:let */ __loadFinished = false;
 
-/* init:const */ GAME_VERSION = 'v232';
+/* init:const */ GAME_VERSION = 'v233';
 
 /* init:const */ campaignProgress = new CampaignProgress(window.localStorage);
 

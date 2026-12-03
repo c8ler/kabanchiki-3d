@@ -3888,6 +3888,7 @@ export const GAME_MODULES=[
       "pitch",
       "prepareCinematicAssets",
       "prepareHome",
+      "refreshBlastSurface",
       "py",
       "renderLights",
       "renderWithLightBudget",

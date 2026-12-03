@@ -95,7 +95,7 @@ runtime.movieRoot.add(hero);runtime.movie.hero=hero;
    }
   }
   if(kind==='outro'){const fleeing=runtime.makeBoar(0,0,false);runtime.scene.remove(fleeing.g);fleeing.aura.visible=fleeing.bolt.visible=false;fleeing.g.scale.setScalar(2.3);runtime.movieRoot.add(fleeing.g);runtime.movie.fleeingBoss=fleeing;}
-  if(kind==='intro'){const picnic=runtime.buildPicnicBlanket(runtime.movieRoot);runtime.movie.picnic=picnic;picnic.visible=false;hero.visible=false;runtime.movie.people.forEach(p=>p.visible=false);runtime.movie.boars.forEach(b=>b.g.visible=false);runtime.makeFoodModel('apple',picnic,.3,.35,0);runtime.makeFoodModel('cabbage',picnic,-.5,.2,.2)}
+  if(kind==='intro'){const picnic=runtime.buildPicnicBlanket(runtime.movieRoot);runtime.movie.picnic=picnic;picnic.position.y=runtime.groundSurfaceHeightAt(picnic.position.x,picnic.position.z);picnic.visible=false;hero.visible=false;runtime.movie.people.forEach(p=>p.visible=false);runtime.movie.boars.forEach(b=>b.g.visible=false);runtime.makeFoodModel('apple',picnic,.3,.35,0);runtime.makeFoodModel('cabbage',picnic,-.5,.2,.2)}
  }
  runtime.movie.treeGuard=new CinematicTreeGuard(THREE,[...new Set([...runtime.treeObjects,...[runtime.openingProps?.userData.edge,runtime.openingProps?.userData.forestCorridor,runtime.lakeExitProps?.userData.forestCorridor,...[...runtime.locationExitProps.values()].map(p=>p.userData.forestCorridor)].filter(Boolean)])]);
  runtime.movie.privateGeometries=new Set();runtime.movie.privateMaterials=new Set();runtime.movieRoot.traverse(o=>{if(o.geometry&&!existingGeometries.has(o.geometry))runtime.movie.privateGeometries.add(o.geometry);if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])if(!existingMaterials.has(m))runtime.movie.privateMaterials.add(m)});
