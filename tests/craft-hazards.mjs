@@ -85,3 +85,20 @@ test('boss glow follows the ground under a scaled and turned boss', async () => 
   assert.ok(Math.abs(p.y - heightAt(p.x, p.z) - .07) < .00001);
  }
 });
+
+test('enemy rings use the terrain height at their inner and outer edges', async () => {
+ const { conformGroundIndicator } = await import('../src/runtime/boss-fire.js');
+ const boar = new T.Group();
+ boar.position.set(4, 2, 10);
+ boar.rotation.y = .4;
+ const ring = new T.Mesh(new T.RingGeometry(1.05, 1.28, 32, 2).rotateX(-Math.PI / 2));
+ boar.add(ring);
+ const ground = (x, z) => Math.sin(x * 1.4) * .55 + z * .15;
+ conformGroundIndicator(boar, ring, ground, .045);
+ ring.updateWorldMatrix(true, false);
+ const vertices = ring.geometry.attributes.position;
+ for (let i = 0; i < vertices.count; i++) {
+  const point = new T.Vector3().fromBufferAttribute(vertices, i).applyMatrix4(ring.matrixWorld);
+  assert.ok(Math.abs(point.y - ground(point.x, point.z) - .045) < .00001);
+ }
+});

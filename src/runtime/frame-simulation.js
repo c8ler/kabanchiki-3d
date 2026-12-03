@@ -1,9 +1,10 @@
-import { makeBossGroundGlow, conformBossGroundGlow } from './boss-fire.js?v=225';
+import { sweptClear } from '../friend-trail.js?v=229';
+import { makeBossGroundGlow, conformBossGroundGlow, conformGroundIndicator } from './boss-fire.js?v=225';
 import {removeSceneObject} from '../scene-resources.js?v=231';
 import { windSpeedFactor, tornadoInfluence } from "../tornado-rules.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { BOAR_MAX_WATER_DEPTH, attacksPlayer } from "../boar-physics.js?v=222";
-import { riverCenterAt, onRiverBridge, lakeRadiusAt } from "../world-surface.js?v=222";
+import { riverCenterAt, onRiverBridge, lakeRadiusAt, BRIDGE_DECK_HEIGHT } from "../world-surface.js?v=222";
 import { distantActorDt } from "../render-budget.js?v=222";
 import { findGridPath } from "../navigation.js?v=222";
 
@@ -14,9 +15,10 @@ export function createModule(runtime){
 function chooseCompanionThreat(friend) {
  if (!attacksPlayer(runtime.boarFormTime + runtime.catFormTime)) return null;
  const x = friend.g.position.x, z = friend.g.position.z;
+ const ignored=friend.combatIgnoredTarget;
  let target = null, bestScore = Infinity;
  for (const enemy of runtime.foes) {
-  if (enemy === friend || enemy.flee || enemy.entering || !enemy.g.visible) continue;
+  if (enemy === friend || enemy === ignored || enemy.flee || enemy.entering || !enemy.g.visible) continue;
   const distance = Math.hypot(enemy.g.position.x - x, enemy.g.position.z - z);
   if (distance > (enemy.isBoss ? 15 : 11)) continue;
   const towardPlayer = enemy.g.position.distanceTo(runtime.boy.position);
@@ -29,22 +31,61 @@ function chooseCompanionThreat(friend) {
 function moveCompanionInCombat(friend, target, distance, dt) {
  const enemy = target.g.position, position = friend.g.position;
  const cooldown = runtime.friendAttack > .12;
- if (friend.combatTarget !== target) {
-  friend.combatTarget = target;
-  friend.combatSide = position.x < enemy.x ? -1 : 1;
-  friend.combatTurnTime = 0;
+ if(friend.combatTarget!==target){
+  friend.combatTarget=target;
+  friend.combatApproach=null;
+  friend.combatFailures=[];
  }
- friend.combatTurnTime += dt;
- if (friend.combatTurnTime > 1.4 && friend.followStall > .4) {
-  friend.combatSide *= -1;
-  friend.combatTurnTime = 0;
+ const failures=friend.combatFailures;
+ for(let i=failures.length-1;i>=0;i--){
+  failures[i].time-=dt;
+  if(failures[i].time<=0)failures.splice(i,1);
  }
- if ((target.isBoss || cooldown || friend.followStall > .35) && distance < 8) {
-  const bearing = Math.atan2(position.x - enemy.x, position.z - enemy.z);
-  const angle = bearing + friend.combatSide * (cooldown ? .85 : .4);
-  const radius = runtime.boarRadius(friend) + runtime.boarRadius(target) + (cooldown ? 1.1 : .15);
-  runtime.moveFriendAroundObstacles(enemy.x + Math.sin(angle) * radius, enemy.z + Math.cos(angle) * radius, 5.2, dt);
- } else runtime.moveFriendAroundObstacles(enemy.x, enemy.z, 5.2, dt);
+
+ let plan=friend.combatApproach;
+ if(plan&&(Math.hypot(plan.enemyX-enemy.x,plan.enemyZ-enemy.z)>1.65||plan.cooldown!==cooldown)){
+  plan=friend.combatApproach=null;
+ }
+ if(plan){
+  const remaining=Math.hypot(position.x-plan.x,position.z-plan.z);
+  if(remaining<plan.best-.18){plan.best=remaining;plan.stall=0}
+  else plan.stall+=dt;
+  if(plan.stall>1.3){
+   failures.push({x:plan.x,z:plan.z,time:4});
+   friend.route=null;friend.tightEscape=null;friend.escapeRetry=0;
+   plan=friend.combatApproach=null;
+  }
+ }
+
+ if(!plan){
+  const blocked=runtime.companionNavBlocked(friend);
+  const bearing=Math.atan2(position.x-enemy.x,position.z-enemy.z);
+  const radius=runtime.boarRadius(friend)+runtime.boarRadius(target)+(cooldown?1.7:.6);
+  const angles=cooldown||target.isBoss?[.7,-.7,1.3,-1.3,1.9,-1.9,0,Math.PI]:[0,.65,-.65,1.3,-1.3,2,-2,Math.PI];
+  let best=Infinity;
+  for(const offset of angles){
+   const angle=bearing+offset,x=enemy.x+Math.sin(angle)*radius,z=enemy.z+Math.cos(angle)*radius;
+   if(blocked(x,z)||failures.some(point=>Math.hypot(point.x-x,point.z-z)<1.15))continue;
+   const yaw=Math.atan2(enemy.x-x,enemy.z-z);
+   if(runtime.boarSceneryBlockedAt(friend,x,z,yaw))continue;
+   const d=Math.hypot(position.x-x,position.z-z);
+   const clear=sweptClear(position,{x,z},blocked);
+   const score=d+(clear?0:4)+(cooldown&&Math.abs(offset)<.3?3:0);
+   if(score<best){best=score;plan={x,z,enemyX:enemy.x,enemyZ:enemy.z,best:d,stall:0,cooldown}}
+  }
+  friend.combatApproach=plan;
+ }
+ if(!plan||failures.length>=3){
+  friend.combatApproach=null;
+  friend.combatIgnoredTarget=target;
+  friend.combatIgnoreTime=2.2;
+  companionIdle(friend,dt);
+  return;
+ }
+ const atApproach=Math.hypot(position.x-plan.x,position.z-plan.z)<.55;
+ if(atApproach&&cooldown)return;
+ const goal=atApproach?enemy:plan;
+ runtime.moveFriendAroundObstacles(goal.x,goal.z,distance>8?5.8:5.2,dt,false);
 }
 
 function companionIdle(friend, dt) {
@@ -98,12 +139,14 @@ if(Math.hypot(dx,dz)>.05){runtime.boy.rotation.y=runtime.mobile?Math.atan2(dx,dz
 if(runtime.mountedFriend&&(!runtime.friend||runtime.friend.flee)){runtime.mountedFriend=false;runtime.setRiderPose(false);runtime.boy.rotation.z=0;runtime.py=0;runtime.vy=0}
 if(runtime.mountedFriend){
  if(runtime.jump){runtime.manualRideJump();runtime.jump=false;}
- {const nearLog=runtime.level===1?runtime.logObstacles.reduce((best,o)=>{const d=runtime.logDistance(o,runtime.boy.position.x,runtime.boy.position.z).distance-(o.r+.48);return Math.min(best,d)},99):99;const bumpTarget=nearLog<0?Math.min(.48,(-nearLog/.48)*.48):0;runtime.rideBump+=(bumpTarget-runtime.rideBump)*Math.min(1,dt*12);const ridingMoving=Math.hypot(dx,dz)>.05;runtime.rideGallop+=(ridingMoving?dt*11:dt*3.5);const gallop=ridingMoving?Math.abs(Math.sin(runtime.rideGallop))*.15:Math.sin(runtime.rideGallop)*.025;const bridgeLift=runtime.familyFloorAt(runtime.boy.position.x,runtime.boy.position.z)+(runtime.level===4&&onRiverBridge(runtime.boy.position.x,runtime.boy.position.z)?.28:0);runtime.py=runtime.riderSeatHeight()+bridgeLift+runtime.rideBump+runtime.rideHop.height+gallop;runtime.vy=0;runtime.friend.g.position.x=runtime.boy.position.x;runtime.friend.g.position.z=runtime.boy.position.z;runtime.friend.g.position.y=bridgeLift+runtime.rideBump+runtime.rideHop.height+gallop*.48;runtime.friend.g.rotation.y=runtime.boy.rotation.y;runtime.friend.b.rotation.x=ridingMoving?Math.sin(runtime.rideGallop)*.08:0;runtime.boy.position.y=runtime.py;runtime.boy.rotation.z=ridingMoving?Math.sin(runtime.rideGallop)*.035:0;runtime.setRiderPose(true);const legKick=Math.sin(runtime.rideGallop)*.18;if(runtime.riderPoseParts.leftLeg)runtime.riderPoseParts.leftLeg.rotation.x=-1.02+legKick;if(runtime.riderPoseParts.rightLeg)runtime.riderPoseParts.rightLeg.rotation.x=-1.02-legKick;runtime.mountedFriendDefense()}
+ {const nearLog=runtime.level===1?runtime.logObstacles.reduce((best,o)=>{const d=runtime.logDistance(o,runtime.boy.position.x,runtime.boy.position.z).distance-(o.r+.48);return Math.min(best,d)},99):99;const bumpTarget=nearLog<0?Math.min(.48,(-nearLog/.48)*.48):0;runtime.rideBump+=(bumpTarget-runtime.rideBump)*Math.min(1,dt*12);const ridingMoving=Math.hypot(dx,dz)>.05;runtime.rideGallop+=(ridingMoving?dt*11:dt*3.5);const gallop=ridingMoving?Math.abs(Math.sin(runtime.rideGallop))*.15:Math.sin(runtime.rideGallop)*.025;const bridgeLift=runtime.familyFloorAt(runtime.boy.position.x,runtime.boy.position.z)+(runtime.level===4&&onRiverBridge(runtime.boy.position.x,runtime.boy.position.z)?BRIDGE_DECK_HEIGHT:0);runtime.py=runtime.riderSeatHeight()+bridgeLift+runtime.rideBump+runtime.rideHop.height+gallop;runtime.vy=0;runtime.friend.g.position.x=runtime.boy.position.x;runtime.friend.g.position.z=runtime.boy.position.z;runtime.friend.g.position.y=bridgeLift+runtime.rideBump+runtime.rideHop.height+gallop*.48;runtime.friend.g.rotation.y=runtime.boy.rotation.y;runtime.friend.b.rotation.x=ridingMoving?Math.sin(runtime.rideGallop)*.08:0;runtime.boy.position.y=runtime.py;runtime.boy.rotation.z=ridingMoving?Math.sin(runtime.rideGallop)*.035:0;runtime.setRiderPose(true);const legKick=Math.sin(runtime.rideGallop)*.18;if(runtime.riderPoseParts.leftLeg)runtime.riderPoseParts.leftLeg.rotation.x=-1.02+legKick;if(runtime.riderPoseParts.rightLeg)runtime.riderPoseParts.rightLeg.rotation.x=-1.02-legKick;runtime.mountedFriendDefense()}
 }else{
  // v122: a low fallen branch is a real step-over surface. When Timur walks into it from ground
  // level, lift his feet onto the visible branch instead of leaving the model sunk through it.
  const branchTop=runtime.branchStepHeightAt(runtime.boy.position.x,runtime.boy.position.z);
  if(runtime.py<=.08&&runtime.vy<=.05&&branchTop>0){runtime.py=branchTop;runtime.vy=0;runtime.boy.position.y=runtime.py}
+ const onDeck=runtime.level===4&&onRiverBridge(runtime.boy.position.x,runtime.boy.position.z);
+ if(onDeck&&runtime.py<BRIDGE_DECK_HEIGHT&&runtime.vy<=.12){runtime.py=BRIDGE_DECK_HEIGHT;runtime.vy=0;}
  const supportNow=runtime.playerSupportHeightAt(runtime.boy.position.x,runtime.boy.position.z),grounded=Math.abs(runtime.py-supportNow)<.13&&runtime.vy<=.12;
  if(grounded){runtime.boy.userData.lastGroundedAt=now;if(Math.abs(runtime.py-supportNow)<.13&&runtime.vy<=.05){runtime.py=supportNow;runtime.boy.position.y=runtime.py}}
  const jumpSupported=grounded||(now-(runtime.boy.userData.lastGroundedAt||0)<140);
@@ -117,8 +160,8 @@ runtime.updateUnderwater(dt);
 runtime.invuln=Math.max(0,runtime.invuln-dt);
 for(const f of runtime.familyMembers){if(!f.done&&f.g.visible&&!(runtime.level===1&&runtime.opening&&!runtime.opening.canRescue)&&Math.hypot(f.x-runtime.boy.position.x,f.z-runtime.boy.position.z)<2){f.done=true;removeSceneObject(runtime.scene,f.g);runtime.familyFound=Math.min(4,runtime.familyFound+1);runtime.statsData.family++;runtime.levelFamilyDone++;runtime.life=runtime.diffCfg().playerHP;runtime.food=runtime.foodCapacity();if(runtime.friend)runtime.friendHP=runtime.diffCfg().friendHP;runtime.invuln=3;runtime.score+=runtime.diffScore(50);runtime.sound(880,.25,'sine');if(runtime.level===1&&runtime.opening)runtime.opening.update({friend:!!runtime.friend,mounted:runtime.mountedFriend,rescued:true});runtime.showFamilyPopup(f.role,f)}}
 for(let i=runtime.defeatedBoars.length-1;i>=0;i--){const f=runtime.defeatedBoars[i];f.fleeTime+=dt;runtime.moveBoarToward(f,f.g.position.x+f.fleeDir.x*10,f.g.position.z+f.fleeDir.z*10,(f.fleeSpeed||6.5)+f.fleeTime*1.8,dt);f.b.rotation.z=Math.sin(now*.025)*.08;f.b.position.y=Math.abs(Math.sin(now*.025))*.10;if(Math.abs(f.g.position.x)>55||Math.abs(f.g.position.z)>55){removeSceneObject(runtime.scene,f.g);runtime.defeatedBoars.splice(i,1)}}
-if(runtime.friend&&!runtime.friend.monsterFocus&&!runtime.friend.spiderFear&&!runtime.friend.waterEscaping&&!runtime.friend.exitBreaking&&!runtime.mountedFriend&&!runtime.friendYieldActive&&!runtime.friendKnockbackActive&&!runtime.friend.knockback?.active){runtime.friend.b.rotation.z*=Math.max(0,1-dt*8);runtime.friend.b.position.y*=Math.max(0,1-dt*8);runtime.friend.blinkTimer-=dt;if(runtime.friend.blinkTimer<=0){for(const e of (runtime.friend.eyes||[]))e.scale.y=.012;setTimeout(()=>{if(runtime.friend)for(const e of (runtime.friend.eyes||[]))e.scale.y=.07},120);runtime.friend.blinkTimer=runtime.rand(2.2,5.5)}runtime.friend.idleTimer-=dt;if(runtime.friend.graze>0){runtime.friend.graze-=dt;runtime.friend.b.rotation.x=.28+Math.sin(now*.004)*.06;runtime.friend.b.position.y=-.10;runtime.friend.g.rotation.y+=Math.sin(now*.0015)*dt*.25}else{runtime.friend.b.rotation.x*=Math.max(0,1-dt*5)}const target=chooseCompanionThreat(runtime.friend);if(target){runtime.friend.idleGoal=null;runtime.friend.graze=0;const td=runtime.friend.g.position.distanceTo(target.g.position);const combatYaw=Math.atan2(target.g.position.x-runtime.friend.g.position.x,target.g.position.z-runtime.friend.g.position.z),combatTurn=Math.atan2(Math.sin(combatYaw-runtime.friend.g.rotation.y),Math.cos(combatYaw-runtime.friend.g.rotation.y));if(runtime.boarsInContact(runtime.friend,target,.25))runtime.friend.g.rotation.y+=combatTurn*(1-Math.exp(-7*dt));if(!runtime.boarsInContact(runtime.friend,target,.25)||runtime.friendAttack>.12){moveCompanionInCombat(runtime.friend,target,td,dt)}else if(runtime.friendAttack<=0&&runtime.clearWallLine(runtime.friend.g.position.clone().add(new THREE.Vector3(0,.8,0)),target.g.position.clone().add(new THREE.Vector3(0,.8,0)))){runtime.friendAttack=.92;target.b.rotation.x=-.24;runtime.friend.b.rotation.x=-.18;
-const ax=target.g.position.x-runtime.friend.g.position.x,az=target.g.position.z-runtime.friend.g.position.z,al=Math.max(.01,Math.hypot(ax,az));const braced=-ax/al*Math.sin(target.g.rotation.y)-az/al*Math.cos(target.g.rotation.y)>.25;if(target.isBoss)runtime.bossRepelsFriend(target,runtime.friend);else{runtime.friend.g.position.x-=ax/al*.16;runtime.friend.g.position.z-=az/al*.16}
+if(runtime.friend&&!runtime.friend.monsterFocus&&!runtime.friend.spiderFear&&!runtime.friend.waterEscaping&&!runtime.friend.exitBreaking&&!runtime.mountedFriend&&!runtime.friendYieldActive&&!runtime.friendKnockbackActive&&!runtime.friend.knockback?.active){runtime.friend.b.rotation.z*=Math.max(0,1-dt*8);runtime.friend.b.position.y*=Math.max(0,1-dt*8);runtime.friend.blinkTimer-=dt;if(runtime.friend.blinkTimer<=0){for(const e of (runtime.friend.eyes||[]))e.scale.y=.012;setTimeout(()=>{if(runtime.friend)for(const e of (runtime.friend.eyes||[]))e.scale.y=.07},120);runtime.friend.blinkTimer=runtime.rand(2.2,5.5)}runtime.friend.idleTimer-=dt;if(runtime.friend.combatIgnoreTime>0){runtime.friend.combatIgnoreTime-=dt;if(runtime.friend.combatIgnoreTime<=0)runtime.friend.combatIgnoredTarget=null;}if(runtime.friend.graze>0){runtime.friend.graze-=dt;runtime.friend.b.rotation.x=.28+Math.sin(now*.004)*.06;runtime.friend.b.position.y=-.10;runtime.friend.g.rotation.y+=Math.sin(now*.0015)*dt*.25}else{runtime.friend.b.rotation.x*=Math.max(0,1-dt*5)}const target=chooseCompanionThreat(runtime.friend);if(target){runtime.friend.idleGoal=null;runtime.friend.graze=0;const td=runtime.friend.g.position.distanceTo(target.g.position);const combatYaw=Math.atan2(target.g.position.x-runtime.friend.g.position.x,target.g.position.z-runtime.friend.g.position.z),combatTurn=Math.atan2(Math.sin(combatYaw-runtime.friend.g.rotation.y),Math.cos(combatYaw-runtime.friend.g.rotation.y));if(runtime.boarsInContact(runtime.friend,target,.25)){const yaw=runtime.friend.g.rotation.y+combatTurn*(1-Math.exp(-7*dt));if(!runtime.boarSceneryBlockedAt(runtime.friend,runtime.friend.g.position.x,runtime.friend.g.position.z,yaw))runtime.friend.g.rotation.y=yaw;}if(!runtime.boarsInContact(runtime.friend,target,.25)||runtime.friendAttack>.12){moveCompanionInCombat(runtime.friend,target,td,dt)}else if(runtime.friendAttack<=0&&runtime.clearWallLine(runtime.friend.g.position.clone().add(new THREE.Vector3(0,.8,0)),target.g.position.clone().add(new THREE.Vector3(0,.8,0)))){runtime.friendAttack=.92;target.b.rotation.x=-.24;runtime.friend.b.rotation.x=-.18;
+const ax=target.g.position.x-runtime.friend.g.position.x,az=target.g.position.z-runtime.friend.g.position.z,al=Math.max(.01,Math.hypot(ax,az));const braced=-ax/al*Math.sin(target.g.rotation.y)-az/al*Math.cos(target.g.rotation.y)>.25;if(target.isBoss)runtime.bossRepelsFriend(target,runtime.friend);else runtime.moveRecoilBoar(runtime.friend,-ax/al*.16,-az/al*.16);
 runtime.bossBattleImpact((runtime.friend.g.position.x+target.g.position.x)/2,(runtime.friend.g.position.z+target.g.position.z)/2);runtime.sound(target.isBoss?105:145,.18,'triangle');
 if(target.isBoss){target.hp--;runtime.bossHits++;runtime.statsData.bossHits++;runtime.bossRage=Math.min(2.35,runtime.bossRage+.12);runtime.moveBoarToward(target,target.g.position.x+ax/al*5,target.g.position.z+az/al*5,.95,1);target.stagger=Math.max(target.stagger||0,1.0);runtime.notice(`⚔️ Друг ударил босса, а босс отшвыривает друга! Осталось ${target.hp}/${target.maxHp}`);if(target.hp<=0){runtime.score+=runtime.diffScore(200);runtime.onBossDefeated(target)}}else if(target.isMinion){runtime.hitBossMinion(target,ax,az,al)}else{runtime.foes.splice(runtime.foes.indexOf(target),1);runtime.sendBoarAway(target,'defeated');runtime.levelBoarsDone++;runtime.statsData.minions++;runtime.score+=runtime.diffScore(25);runtime.softBoarDefeatSound();runtime.notice('💚 Побеждённый кабанчик испугался и убегает!')}if(braced)runtime.friendHP--;if(runtime.friendHP<=0){removeSceneObject(runtime.scene,runtime.friend.g);runtime.friend=null;runtime.notice('💔 Кабанчик-друг пал в бою')}}}else{runtime.friend.combatTarget=null;companionIdle(runtime.friend,dt)}}
 
@@ -155,7 +198,7 @@ if(f.attackLeap>0&&f.attackLeap<.2&&d<attackDist&&runtime.invuln<=0&&runtime.boa
 if(runtime.friend){(!runtime.friend.waterEscaping&&runtime.repairCompanion(runtime.mountedFriend?runtime.playerBoarBody():runtime.friend));if(runtime.mountedFriend){runtime.friend.g.position.x=runtime.boy.position.x;runtime.friend.g.position.z=runtime.boy.position.z}}for(const f of [...runtime.boarBodies(),...runtime.defeatedBoars])if(!(runtime.mountedFriend&&f===runtime.friend)){runtime.resolveBoarClearance(f);if(!f.waterEscaping)runtime.repairCompanion(f);}if(runtime.mountedFriend||runtime.boarFormTime>0){runtime.resolveBoarClearance(runtime.playerBoarBody(),false);if(runtime.mountedFriend&&runtime.friend){runtime.friend.g.position.x=runtime.boy.position.x;runtime.friend.g.position.z=runtime.boy.position.z}}
 if(runtime.level===1&&runtime.opening?.passageStarted&&!runtime.opening.passageOpen&&runtime.friend){const t=runtime.opening.passageTime;runtime.friend.b.rotation.x=t<1.1?-.16*Math.sin(t/1.1*Math.PI):Math.sin((t-1.1)*7)*.1;}
 for(const f of runtime.boarBodies()){const calm=f.graze>0&&!f.flee&&!f.attackLeap&&!(f.stagger>0)&&runtime.lakeDepthAt(f.g.position.x,f.g.position.z)<.08&&(runtime.currentSeason==='summer'||runtime.currentSeason==='spring')&&(f===runtime.friend?!runtime.mountedFriend&&!runtime.friendYieldActive&&!runtime.friendKnockbackActive&&runtime.friend.g.position.distanceTo(runtime.boy.position)<3&&!runtime.foes.some(q=>q!==runtime.friend&&q.g.position.distanceTo(runtime.friend.g.position)<10):!runtime.boarShouldChasePlayer(f,Math.hypot(f.g.position.x-runtime.boy.position.x,f.g.position.z-runtime.boy.position.z)));runtime.updateBoarChewing(f,now,calm)}
-if(runtime.fishingTarget)runtime.boy.rotation.y=Math.atan2(runtime.fishingTarget.x-runtime.boy.position.x,runtime.fishingTarget.z-runtime.boy.position.z);runtime.boy.position.y+=runtime.terrainHeightAt(runtime.boy.position.x,runtime.boy.position.z);for(const q of new Set([...runtime.boarBodies(),...runtime.defeatedBoars])){if(runtime.mountedFriend&&q===runtime.friend)q.g.position.y+=runtime.terrainHeightAt(q.g.position.x,q.g.position.z);else runtime.settleBoarOnGround(q);if(q.auraGlow)conformBossGroundGlow(q,runtime.groundSurfaceHeightAt);}for(const a of runtime.apples){if(runtime.level===4&&!a.done&&Math.abs(a.z-riverCenterAt(a.x))<4.6){a.done=true;removeSceneObject(runtime.scene,a.g);continue}if(runtime.canCollectForage(a))runtime.collectForageItem(a)}runtime.act=false;runtime.hud(false)}
+if(runtime.fishingTarget)runtime.boy.rotation.y=Math.atan2(runtime.fishingTarget.x-runtime.boy.position.x,runtime.fishingTarget.z-runtime.boy.position.z);runtime.boy.position.y+=runtime.terrainHeightAt(runtime.boy.position.x,runtime.boy.position.z);for(const q of new Set([...runtime.boarBodies(),...runtime.defeatedBoars])){if(runtime.mountedFriend&&q===runtime.friend)q.g.position.y+=runtime.terrainHeightAt(q.g.position.x,q.g.position.z);else runtime.settleBoarOnGround(q);if(q.auraGlow)conformBossGroundGlow(q,runtime.groundSurfaceHeightAt);else if(q.aura?.visible&&q.g.visible)conformGroundIndicator(q.g,q.aura,runtime.groundSurfaceHeightAt,.045);}for(const a of runtime.apples){if(runtime.level===4&&!a.done&&Math.abs(a.z-riverCenterAt(a.x))<4.6){a.done=true;removeSceneObject(runtime.scene,a.g);continue}if(runtime.canCollectForage(a))runtime.collectForageItem(a)}runtime.act=false;runtime.hud(false)}
  return {
   bindings:{
 "updateSimulation":{get:()=>updateSimulation}

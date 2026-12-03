@@ -1,6 +1,6 @@
 import {removeSceneObject} from '../scene-resources.js?v=231';
 import { bombFlight } from "../blast-terrain.js?v=222";
-import { RECIPES, blastDamage, advanceFuse, BOMB_FUSE, BOMB_RADIUS } from "../crafting-rules.js?v=222";
+import { RECIPES, blastDamage, advanceFuse, BOMB_FUSE, BOMB_RADIUS, rollRareBonuses } from "../crafting-rules.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";
 
 // Owns 5 bindings. See docs/architecture.md for startup order.
@@ -34,8 +34,66 @@ function explodeAdventureBomb(b){
  runtime.disposePickupVisual(b.g);b.ring.removeFromParent();b.ring.geometry?.dispose();const flash=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0xffbd70,transparent:true,opacity:.65,depthWrite:false}));flash.position.set(b.x,b.y+1,b.z);runtime.scene.add(flash);runtime.blastEffects.push({g:flash,t:0});runtime.softEffectTone(85,.42,'triangle',.04,0,40);runtime.worldEpoch++;if(runtime.sceneryBatches)runtime.sceneryEpoch=runtime.worldEpoch;runtime.hud();
 }
 
+const bonusColors={cat:'white',boar:'leaf2',bomb:'black',light:'gold',heal:'shirt',supplies:'wood'};
+const bonusLabels={
+ cat:'🐱 Редкая находка: превращение в котика!',
+ boar:'🐗 Редкая находка: превращение в кабанчика!',
+ bomb:'💣 Редкая находка: бомбочка!',
+ light:'🔦 Редкая находка: фонарик!',
+ heal:'💚 Редкая находка: здоровье восстановлено!',
+ supplies:'🎒 Редкая находка: 4 ветки и 2 шерсти!'
+};
+let rareLevel=0,lastRareTime=-1,nextRareCheck=0;
+
+function spawnRareBonuses(){
+ const level=runtime.level,time=runtime.levelTime;
+ if(level!==rareLevel||time<lastRareTime){rareLevel=level;nextRareCheck=0}
+ lastRareTime=time;
+ if(time<nextRareCheck)return;
+ nextRareCheck=time+20;
+ const {x,z}=runtime.boy.position;
+ for(const kind of rollRareBonuses()){
+  for(let tries=0;tries<8;tries++){
+   const angle=runtime.rand(0,Math.PI*2),distance=runtime.rand(5,13);
+   const p=runtime.nearestSafeSpawn(x+Math.sin(angle)*distance,z+Math.cos(angle)*distance,.8,{allowRoad:true});
+   if(!p||runtime.waterAt(...p)||runtime.adventurePickups.some(a=>Math.hypot(a.g.position.x-p[0],a.g.position.z-p[1])<2))continue;
+   const g=new THREE.Group();
+   runtime.block(g,runtime.mats.gold,0,.24,0,.62,.48,.62);
+   const lid=runtime.block(g,runtime.mats[bonusColors[kind]],0,.49,0,.52,.12,.52);
+   lid.rotation.y=Math.PI/4;
+   g.position.set(p[0],runtime.terrainHeightAt(...p),p[1]);
+   runtime.scene.add(g);
+   runtime.adventurePickups.push({g,kind:'rare',bonus:kind,key:'rare:'+level+':'+time+':'+kind});
+   break;
+  }
+ }
+}
+
+function collectRareBonus(kind){
+ switch(kind){
+  case 'cat':runtime.startCatForm();break;
+  case 'boar':runtime.startBoarForm();break;
+  case 'bomb':runtime.adventureInventory.bombs++;break;
+  case 'light':
+   runtime.hasFlashlight=true;runtime.torch.intensity=42;
+   if(runtime.flashlightObj){removeSceneObject(runtime.scene,runtime.flashlightObj);runtime.flashlightObj=null}
+   break;
+  case 'heal':
+   if(runtime.life>=runtime.diffCfg().playerHP)return false;
+   runtime.spiderLife.cure();runtime.life=runtime.diffCfg().playerHP;break;
+  case 'supplies':runtime.adventureInventory.wood+=4;runtime.adventureInventory.wool+=2;break;
+ }
+ return true;
+}
+
 function updateAdventureItems(dt){
- for(let i=runtime.adventurePickups.length-1;i>=0;i--){const a=runtime.adventurePickups[i];if(a.g.position.distanceTo(runtime.boy.position)>1.6)continue;runtime.adventureCollected.add(a.key);if(a.kind==='bomb')runtime.adventureInventory.bombs++;else runtime.adventureInventory.wood+=2;runtime.disposePickupVisual(a.g);runtime.adventurePickups.splice(i,1);runtime.notice(a.kind==='bomb'?'💣 Нашёл спрятанную бомбочку. G — бросить; после броска отойди!':'🪵 Нашёл обломки для крафта. Крафт — в меню паузы или C.');runtime.hud()}
+ spawnRareBonuses();
+ for(let i=runtime.adventurePickups.length-1;i>=0;i--){const a=runtime.adventurePickups[i];if(a.g.position.distanceTo(runtime.boy.position)>1.6)continue;
+  if(a.kind==='rare'){
+   if(!collectRareBonus(a.bonus))continue;
+   runtime.disposePickupVisual(a.g);runtime.adventurePickups.splice(i,1);runtime.notice(bonusLabels[a.bonus]);runtime.hud();continue;
+  }
+  runtime.adventureCollected.add(a.key);if(a.kind==='bomb')runtime.adventureInventory.bombs++;else runtime.adventureInventory.wood+=2;runtime.disposePickupVisual(a.g);runtime.adventurePickups.splice(i,1);runtime.notice(a.kind==='bomb'?'💣 Нашёл спрятанную бомбочку. G — бросить; после броска отойди!':'🪵 Нашёл обломки для крафта. Крафт — в меню паузы или C.');runtime.hud()}
  for(let i=runtime.armedBombs.length-1;i>=0;i--){const b=runtime.armedBombs[i];if(b.start&&!b.landed){b.age+=dt;const previous=b.g.position.clone(),p=bombFlight(b.start,b.heading,b.age,(x,z)=>Math.max(runtime.waterAt(x,z)?.y??runtime.terrainHeightAt(x,z),runtime.roofHeightAt(x,z))+runtime.familyFloorAt(x,z));if(!runtime.clearWallLine(previous,p)){p.x=previous.x;p.z=previous.z;p.y=runtime.waterAt(p.x,p.z)?.y??runtime.terrainHeightAt(p.x,p.z);p.landed=true;}b.x=p.x;b.z=p.z;b.y=p.y;b.landed=p.landed;b.g.position.set(p.x,p.y,p.z);b.g.rotation.y+=dt*8;if(b.landed){b.ring.position.set(p.x,p.y+.05,p.z);b.ring.visible=true;}}
  b.left=advanceFuse(b.left,dt);b.g.children[1].scale.y=.18*(.25+.75*b.left/BOMB_FUSE);if(b.left===0){runtime.armedBombs.splice(i,1);explodeAdventureBomb(b)}}
  for(let i=runtime.blastEffects.length-1;i>=0;i--){const b=runtime.blastEffects[i];b.t+=dt;b.g.scale.setScalar(.5+b.t*8);b.g.material.opacity=Math.max(0,.65-b.t);if(b.t>.65){b.g.removeFromParent();b.g.geometry.dispose();b.g.material.dispose();runtime.blastEffects.splice(i,1)}}

@@ -6,7 +6,7 @@ import * as THREE from "../../vendor/three/three.module.min.js";
 export function createModule(runtime){
  let cinematicRunning,cinematicTimers,cinematicFinish,movie,movieRoot,cinematicAssets,cachedCinemaCar,cachedCinemaPeople,arrivalCamp;
 
-function cineClear(){movie?.treeGuard?.restore();for(const t of cinematicTimers)clearTimeout(t);cinematicTimers=[];if(movie){if(movie.saved.doorMaterial){runtime.familyDoorSlab.material.dispose();runtime.familyDoorSlab.material=movie.saved.doorMaterial}for(const [o,visible] of movie.saved.visibility)o.visible=visible;runtime.scene.background.copy(movie.saved.sky);runtime.scene.fog.color.copy(movie.saved.fog);runtime.sun.intensity=movie.saved.sun;runtime.hemi.intensity=movie.saved.hemi;runtime.camera.fov=movie.saved.fov;runtime.camera.updateProjectionMatrix();for(const g of movie.privateGeometries||[])g.dispose();for(const m of movie.privateMaterials||[])m.dispose();movie=null}if(cachedCinemaCar?.parent===movieRoot)cinematicAssets.add(cachedCinemaCar);movieRoot.clear();}
+function cineClear(){movie?.treeGuard?.restore();for(const t of cinematicTimers)clearTimeout(t);cinematicTimers=[];if(movie){for(const [o,visible] of movie.saved.visibility)o.visible=visible;runtime.scene.background.copy(movie.saved.sky);runtime.scene.fog.color.copy(movie.saved.fog);runtime.sun.intensity=movie.saved.sun;runtime.hemi.intensity=movie.saved.hemi;runtime.camera.fov=movie.saved.fov;runtime.camera.updateProjectionMatrix();for(const g of movie.privateGeometries||[])g.dispose();for(const m of movie.privateMaterials||[])m.dispose();movie=null}if(cachedCinemaCar?.parent===movieRoot)cinematicAssets.add(cachedCinemaCar);movieRoot.clear();}
 
 function cineLater(fn,ms){cinematicTimers.push(setTimeout(fn,ms))}
 

@@ -16,6 +16,69 @@ export function createQaPart(runtime){
  v229Expand(){runtime.boy.position.set(.13,0,-14);return step(7)},
  v229Door(){setup.call(this);const item=runtime.craftWorld.create('house',0,0,0,3);runtime.friend.g.position.set(0,0,8);runtime.boy.position.set(0,0,-.5);for(let i=0;i<200;i++){runtime.craftWorld.update(.05,i*.05,3,()=>0,()=>false,runtime.boy.position,runtime.friend.g.position);step(.05)}return{closed:item.doorRig.closed,...state()}},
  v229Water(){setup.call(this,2);runtime.friend.g.position.set(0,0,0);runtime.boy.position.set(18,0,18);const before=runtime.friendHP;for(let i=0;i<600;i++){runtime.updateBoarWater(.1);runtime.settleBoarOnGround(runtime.friend)}return{before,escaping:runtime.friend.waterEscaping,...step(15)}},
+ v229Orbit(n=1,fps=30,reverse=false,aroundRock=false){
+  setup.call(this,n);
+  const x=12,z=25,dt=1/fps,r=4.8,steps=Math.ceil(9/dt);
+  if(aroundRock){
+   const rock=new T.Mesh(runtime.rockGeo,runtime.mats.stone);
+   rock.position.set(x,runtime.terrainHeightAt(x,z)+.9,z);rock.scale.set(1.7,1.3,1.55);
+   runtime.scene.add(rock);runtime.rockPositions.push([x,z,1.7,rock]);runtime.worldEpoch++;
+  }
+  runtime.boy.position.set(x,0,z+r);runtime.friend.g.position.set(x+2.6,0,z+r);
+  runtime.friend.g.rotation.y=-Math.PI/2;runtime.settleBoarOnGround(runtime.friend);
+  let minGap=Infinity,maxGap=0,stalled=0,longestStall=0;
+  try{
+   for(let frame=0;frame<steps+Math.ceil(9/dt);frame++){
+    runtime.boarCollisionEpoch++;
+    let mx=0,mz=0;
+    if(frame<steps){
+     const time=frame*dt,s=(reverse&&time>4.5)?9-time:time,a=s*.72;
+     mx=x+Math.sin(a)*r-runtime.boy.position.x;
+     mz=z+Math.cos(a)*r-runtime.boy.position.z;
+     const limit=Math.max(1,Math.hypot(mx,mz)/(.18*30*dt));mx/=limit;mz/=limit;
+    }
+    runtime.updateFriendTrail(dt);
+    runtime.updateFriendYield(mx/dt,mz/dt,dt);
+    // Match the normal simulation's near-friend guard before invoking the scenery solver.
+    const fp=runtime.friend.g.position,bp=runtime.boy.position;
+    if(Math.hypot(mx,mz)>.001&&Math.hypot(bp.x+mx-fp.x,bp.z+mz-fp.z)>=1.50)runtime.movePlayerCollision(mx,mz);
+    runtime.updateBoarWater(dt);
+    const p=runtime.friend.g.position,ox=p.x,oz=p.z;
+    const shouldFollow=runtime.friendFollowingNeeded();
+    if(shouldFollow&&!runtime.friendYieldActive)runtime.moveFriendAroundObstacles(runtime.boy.position.x,runtime.boy.position.z,3.6,dt);
+    runtime.settleBoarOnGround(runtime.friend);
+    if(runtime.boarSceneryBlockedAt(runtime.friend,p.x,p.z))bad++;
+    stalled=shouldFollow&&Math.hypot(p.x-ox,p.z-oz)<.008?stalled+dt:0;
+    longestStall=Math.max(longestStall,stalled);
+    const gap=Math.hypot(p.x-runtime.boy.position.x,p.z-runtime.boy.position.z);
+    minGap=Math.min(minGap,gap);maxGap=Math.max(maxGap,gap);
+   }
+   return {level:n,fps,reverse,aroundRock,minGap,maxGap,longestStall,recoveries:runtime.friend.followRecoveries||0,...state()};
+  }finally{
+   if(aroundRock){const item=runtime.rockPositions.pop();item[3].removeFromParent()}
+  }
+ },
+ v229CombatRock(){
+  setup.call(this,6);
+  runtime.invuln=999;runtime.bossSummon=999;runtime.boy.position.set(1,0,11);
+  runtime.friend.g.position.set(0,0,7);runtime.friendHP=20;
+  const boss=runtime.makeBoar(0,-4,false);boss.isBoss=true;boss.g.scale.setScalar(2.3);boss.hp=boss.maxHp=15;boss.baseSpeed=0;boss.attackCd=999;runtime.foes.push(boss);runtime.settleBoarOnGround(boss);
+  const rock=new T.Mesh(runtime.rockGeo,runtime.mats.stone);
+  rock.position.set(0,1.5,1.5);rock.scale.set(2.4,1.8,2.1);
+  runtime.scene.add(rock);runtime.rockPositions.push([0,1.5,2.4,rock]);
+  try{
+   let hitRock=0,maxSide=0;
+   const now=performance.now();
+   for(let i=0;i<480&&boss.hp>0&&runtime.friend;i++){
+    runtime.updateSimulation(.04,now+i*40,.04);
+    const pos=runtime.friend?.g.position;
+    if(!pos)break;
+    maxSide=Math.max(maxSide,Math.abs(pos.x));
+    if(runtime.rockEllipse(rock,pos.x,pos.z,0).n<1)hitRock++;
+   }
+   return {damage:15-boss.hp,maxSide,hitRock,friend:!!runtime.friend};
+  }finally{runtime.rockPositions.pop();rock.removeFromParent();}
+ },
  v229Menu(){runtime.openSecretMenu();return [...runtime.$('cheatButtons').querySelectorAll('.cheatGroup summary')].map(g=>g.textContent)}
  };
 }

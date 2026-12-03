@@ -1583,6 +1583,7 @@ export const GAME_MODULES=[
       "updateBedDream"
     ],
     "dependencies": [
+      "nextRegularFood",
       "adventureInventory",
       "armedBombs",
       "blastEffects",
@@ -1791,6 +1792,15 @@ export const GAME_MODULES=[
       "resetAdventureItems"
     ],
     "dependencies": [
+      "flashlightObj",
+      "hasFlashlight",
+      "levelTime",
+      "mats",
+      "nearestSafeSpawn",
+      "rand",
+      "startBoarForm",
+      "startCatForm",
+      "torch",
       "refreshRoadSurface",
       "adventureCollected",
       "adventureDestroyed",
@@ -2252,7 +2262,6 @@ export const GAME_MODULES=[
       "advanceFamilyDialogue",
       "block",
       "camera",
-      "familyDoorSlab",
       "familyMembers",
       "flashlightLensMat",
       "groundSurfaceHeightAt",
@@ -2289,7 +2298,7 @@ export const GAME_MODULES=[
       "cinemaCar",
       "cinemaPerson",
       "craftWorld",
-      "familyDoorSlab",
+      "hideDoor",
       "familyHideout",
       "familyMembers",
       "flashlightLensMat",
@@ -2642,6 +2651,7 @@ export const GAME_MODULES=[
       "clearInput"
     ],
     "dependencies": [
+      "wakeFromDream",
       "DIFF_NAMES",
       "__autoTest",
       "act",
@@ -2819,6 +2829,7 @@ export const GAME_MODULES=[
       "houseCeilingAt"
     ],
     "dependencies": [
+      "rideHop",
       "MOUNTED_ROCK_RADIUS",
       "PLAYER_RADIUS",
       "ROCK_PLAYER_RADIUS",
@@ -2878,6 +2889,7 @@ export const GAME_MODULES=[
       "playerSupportHeightAt"
     ],
     "dependencies": [
+      "dreamVisit",
       "PLAYER_RADIUS",
       "blockedByBoar",
       "boarFormTime",
@@ -3446,6 +3458,8 @@ export const GAME_MODULES=[
       "moveFriendAroundObstacles"
     ],
     "dependencies": [
+      "settleBoarOnGround",
+      "terrainHeightAt",
       "PLAYER_RADIUS",
       "blockedByBoar",
       "boarBodies",
@@ -3924,6 +3938,7 @@ export const GAME_MODULES=[
       "updateSimulation"
     ],
     "dependencies": [
+      "moveRecoilBoar",
       "act",
       "apples",
       "battleFx",

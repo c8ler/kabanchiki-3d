@@ -3,24 +3,25 @@ import { BOAR_JUMP_SPEED } from "../tornado-rules.js?v=222";
 import { ceilingMotion } from "../player-house-physics.js?v=222";
 import { capsuleCircleContact } from "../boar-physics.js?v=222";
 import { polygonContact } from "../movement-geometry.js?v=222";
-import { riverDepthAt, onRiverBridge, lakeInletDepthAt, lakeDepth } from "../world-surface.js?v=222";
+import { riverDepthAt, onRiverBridge, lakeInletDepthAt, lakeDepth, BRIDGE_DECK_HEIGHT } from "../world-surface.js?v=222";
 import { CAT_JUMP_SPEED } from "../form-rules.js?v=222";
 
 // Owns 9 bindings. See docs/architecture.md for startup order.
 export function createModule(runtime){
  const islandFlight=new IslandFlight();
- function startIslandFlight(){
+ function startIslandFlight(fromDream=false){
   if(!runtime.sandboxMode)return false;
   if(runtime.mountedFriend){runtime.mountedFriend=false;runtime.setRiderPose(false);runtime.rideHop.reset();runtime.dismountLatch.leave(performance.now())}
-  runtime.stopFishing();runtime.clearInput();runtime.hurricaneCarry=0;runtime.vy=0;runtime.boy.rotation.set(0,runtime.yaw,0);islandFlight.start();
-  runtime.notice("🌪 Торнадо подарило полёт! Двигайся как обычно. Прыжок / пробел — выше, «Приземлиться» — вниз.");return true;
+  runtime.stopFishing();if(!fromDream)runtime.clearInput();runtime.hurricaneCarry=0;runtime.vy=0;runtime.boy.rotation.set(0,runtime.yaw,0);islandFlight.start();
+  runtime.notice(fromDream?"💤 Во сне можно летать! Прыжок / пробел — выше, «Приземлиться» — вниз.":"🌪 Торнадо подарило полёт! Двигайся как обычно. Прыжок / пробел — выше, «Приземлиться» — вниз.");return true;
  }
  function stopIslandFlight(){islandFlight.stop();runtime.$("landFlightAction").hidden=true}
 
 
 function queuePlayerJump(){
  if(!runtime.started||runtime.paused||runtime.cinematicRunning||runtime.endShown||runtime.win||runtime.life<=0)return false;
- runtime.shakeOffSpiders();runtime.jump=true;runtime.boy.userData.jumpQueuedAt=performance.now();runtime.boy.userData.jumpFresh=true;return true;
+ runtime.shakeOffSpiders();if(runtime.dreamVisit?.active&&runtime.sandboxMode&&!islandFlight.active)return startIslandFlight(true);
+ runtime.jump=true;runtime.boy.userData.jumpQueuedAt=performance.now();runtime.boy.userData.jumpFresh=true;return true;
 }
 
 function tryPlayerJump(now,supported){
@@ -28,10 +29,11 @@ function tryPlayerJump(now,supported){
  const fresh=runtime.boy.userData.jumpFresh;runtime.boy.userData.jumpFresh=false;
  if(!runtime.jump||!supported||!fresh&&now-(runtime.boy.userData.jumpQueuedAt||now)>=220)return false;
  runtime.softEffectTone(240,.15,'sine',.018,0,370);if(runtime.waterAt(runtime.boy.position.x,runtime.boy.position.z))runtime.spawnWaterSplash(runtime.boy.position.x,runtime.boy.position.z,1.8);
- runtime.vy=runtime.catFormTime>0?(runtime.level===7?18:CAT_JUMP_SPEED):runtime.boarFormTime>0?BOAR_JUMP_SPEED:7;runtime.jump=false;return true;
+ const bridge=runtime.level===4&&onRiverBridge(runtime.boy.position.x,runtime.boy.position.z);
+ runtime.vy=runtime.catFormTime>0?(runtime.level===7?18:CAT_JUMP_SPEED):runtime.boarFormTime>0?(bridge?5.8:BOAR_JUMP_SPEED):7;runtime.jump=false;return true;
 }
 
-function manualRideJump(){if(!runtime.mountedFriend||runtime.rideHop.active)return false;runtime.rideHop.active=true;runtime.rideHop.time=0;runtime.rideHop.height=0;runtime.rideHop.peak=.35;runtime.rideHop.duration=.55;runtime.rideHop.target=null;return true}
+function manualRideJump(){if(!runtime.mountedFriend||runtime.rideHop.active)return false;runtime.rideHop.active=true;runtime.rideHop.time=0;runtime.rideHop.height=0;const bridge=runtime.level===4&&onRiverBridge(runtime.boy.position.x,runtime.boy.position.z);runtime.rideHop.peak=bridge?1.05:.35;runtime.rideHop.duration=bridge?.9:.55;runtime.rideHop.target=null;return true}
 
 function dismountFriendNow(){
  if(!runtime.mountedFriend||runtime.paused||runtime.cinematicRunning)return false;
@@ -65,7 +67,7 @@ function movePlayerVertical(dt){
 
 
 function playerSupportHeightAt(x,z){
- let top=Math.max(runtime.familyFloorAt(x,z),runtime.level===4&&onRiverBridge(x,z)?.28:0);if(runtime.currentSeason==='winter'&&((runtime.level===2&&(lakeDepth(x,z)>0||lakeInletDepthAt(x,z)>0))||(runtime.level===4&&riverDepthAt(x,z)>0)))top=Math.max(top,runtime.level===2?.12:.05);
+ let top=Math.max(runtime.familyFloorAt(x,z),runtime.level===4&&onRiverBridge(x,z)?BRIDGE_DECK_HEIGHT:0);if(runtime.currentSeason==='winter'&&((runtime.level===2&&(lakeDepth(x,z)>0||lakeInletDepthAt(x,z)>0))||(runtime.level===4&&riverDepthAt(x,z)>0)))top=Math.max(top,runtime.level===2?.12:.05);
  // v121: a low branch creates a small physical step while crossing it; it never blocks horizontal motion.
  top=Math.max(top,runtime.branchStepHeightAt(x,z));
  // Rock tops are real platforms: land on them instead of being pushed back to the ground.

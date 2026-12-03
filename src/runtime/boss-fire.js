@@ -20,16 +20,20 @@ export function makeBossGroundGlow() {
  return glow;
 }
 
-export function conformBossGroundGlow(boss, heightAt) {
- const position = boss.auraGlow.geometry.attributes.position;
- const origin = boss.g.position, scale = boss.g.scale;
- const sin = Math.sin(boss.g.rotation.y), cos = Math.cos(boss.g.rotation.y);
+export function conformGroundIndicator(root, mesh, heightAt, clearance=.07) {
+ const position = mesh.geometry.attributes.position;
+ const origin = root.position, scale = root.scale;
+ const sin = Math.sin(root.rotation.y), cos = Math.cos(root.rotation.y);
  for (let i = 0; i < position.count; i++) {
   const x = position.getX(i) * scale.x, z = position.getZ(i) * scale.z;
   const height = heightAt(origin.x + x * cos + z * sin, origin.z - x * sin + z * cos);
-  position.setY(i, (height + .07 - origin.y) / scale.y);
+  position.setY(i, (height + clearance - origin.y) / scale.y);
  }
  position.needsUpdate = true;
+}
+
+export function conformBossGroundGlow(boss, heightAt) {
+ conformGroundIndicator(boss.g,boss.auraGlow,heightAt);
 }
 
 export function createModule(runtime){
