@@ -37,6 +37,8 @@ runtime.updateCameraOcclusion(now);if(runtime.soundscape)runtime.soundscape.upda
 /* init:let */ fpsLast = last;
 /* init:let */ fpsValue = 0;
 
+// The opening film runs before the first campaign level is loaded.
+if(!runtime.started)runtime.rebuildWorldSurface();
 runtime.hud();
 
 runtime.prepareHome();
