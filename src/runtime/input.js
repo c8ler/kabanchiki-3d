@@ -69,7 +69,7 @@ runtime.$('difficultyStart').onclick=()=>{
   runtime.friendHP=Math.max(1,Math.ceil(friendRatio*runtime.diffCfg().friendHP));
   runtime.food=Math.min(runtime.food,runtime.foodCapacity());
   const boss=runtime.foes.find(f=>f.isBoss);
-  if(boss&&boss.hp>0){const ratio=boss.hp/boss.maxHp;boss.maxHp=BOSS_HITS[runtime.selectedDiff];boss.hp=Math.max(1,Math.ceil(ratio*boss.maxHp))}
+  if(boss&&boss.hp>0&&boss.difficulty===undefined){const ratio=boss.hp/boss.maxHp;boss.maxHp=BOSS_HITS[runtime.selectedDiff];boss.hp=Math.max(1,Math.ceil(ratio*boss.maxHp))}
   closeDifficultyChoice();runtime.hud();runtime.notice(`🎮 Сложность: ${runtime.DIFF_NAMES[runtime.selectedDiff]}`);
 };
 

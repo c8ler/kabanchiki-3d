@@ -1,3 +1,5 @@
+import {removeSceneObject} from '../scene-resources.js?v=231';
+import {bonusArena} from './boss-encounter.js?v=232';
 import * as THREE from "../../vendor/three/three.module.min.js";
 
 // Owns 6 bindings. See docs/architecture.md for startup order.
@@ -10,7 +12,7 @@ function updateVictoryFireworks(dt){for(let i=victoryFireworks.length-1;i>=0;i--
 
 function igniteBossTree(t){if(!t||!t.visible||runtime.burningTrees.has(t))return;runtime.rememberStormObject(t);const materials=runtime.prepareFireMaterials(t),flames=runtime.createLivingFire(t,'tree'),lm=runtime.makeEffectLight(0xff882f,8,16,1.2);lm.position.set(0,1.8,0);t.add(lm);runtime.burningTrees.set(t,{time:36,duration:36,light:lm,flames,materials,damageRadius:2.65});runtime.notice('🔥 Дерево загорелось — огонь постепенно разгорается!')}
 
-function onBossDefeated(boss){if(runtime.level!==6||runtime.bossVictoryTimer!==null||runtime.win)return;runtime.scene.remove(boss.g);const bi=runtime.foes.indexOf(boss);if(bi>=0)runtime.foes.splice(bi,1);for(const m of [...runtime.foes]){if(m.isMinion){runtime.foes.splice(runtime.foes.indexOf(m),1);runtime.sendBoarAway(m,'boss-defeated')}}runtime.fireballs.forEach(f=>runtime.scene.remove(f.g));runtime.fireballs=[];runtime.bossVictoryTimer=5;runtime.bossFireworkTimer=0;runtime.notice('👑 Босс побеждён! 🎆 Миньоны разбегаются — через 5 секунд домой!')}
+function onBossDefeated(boss){if(runtime.level!==6||runtime.bossVictoryTimer!==null||runtime.win)return;if(bonusArena(runtime))removeSceneObject(runtime.scene,boss.g);else runtime.scene.remove(boss.g);const bi=runtime.foes.indexOf(boss);if(bi>=0)runtime.foes.splice(bi,1);for(const m of [...runtime.foes]){if(m.isMinion){runtime.foes.splice(runtime.foes.indexOf(m),1);runtime.sendBoarAway(m,'boss-defeated')}}runtime.fireballs.forEach(f=>runtime.scene.remove(f.g));runtime.fireballs=[];if(bonusArena(runtime)){runtime.win=true;runtime.showEnd(true);return}runtime.bossVictoryTimer=5;runtime.bossFireworkTimer=0;runtime.notice('👑 Босс побеждён! 🎆 Миньоны разбегаются — через 5 секунд домой!')}
 
 function finishBossVictory(){if(runtime.win)return;runtime.bossVictoryTimer=null;runtime.win=true;runtime.score+=runtime.familyFound*50;try{localStorage.setItem('kabanchiki3d_best',String(Math.max(runtime.score,Number(localStorage.getItem('kabanchiki3d_best')||0))))}catch{}runtime.notice(`🎉 ПОБЕДА! Тимур нашёл семью! Очки: ${runtime.score}.`);runtime.playCinematic('outro',()=>runtime.showEnd(true))}
  return {

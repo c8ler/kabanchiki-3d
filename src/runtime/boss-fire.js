@@ -95,7 +95,7 @@ export function createModule(runtime){
  function removeBossFireball(index){const shot=runtime.fireballs[index];if(!shot)return;shot.g.removeFromParent();runtime.fireballs.splice(index,1)}
  function updateBossFireballs(dt,now){
   for(let i=runtime.fireballs.length-1;i>=0;i--){
-   const q=runtime.fireballs[i],start=q.g.position.clone(),end=start.clone();end.x+=Math.sin(q.a)*dt*5.4;end.z+=Math.cos(q.a)*dt*5.4;end.y=1+Math.sin(now*.018+i)*.18;
+   const q=runtime.fireballs[i],start=q.g.position.clone(),end=start.clone();end.x+=Math.sin(q.a)*dt*5.4;end.z+=Math.cos(q.a)*dt*5.4;end.y=1+Math.sin(now*.018+i)*.18;if(q.launchHeight){const height=runtime.terrainHeightAt(end.x,end.z);end.y+=height+(q.launchHeight-1)*Math.max(0,1-(q.age||0)/.9);}
    q.age=(q.age||0)+Math.max(0,dt);q.flame.scale.setScalar(.85+Math.sin(now*.025+i)*.25);
    const impact=bossFireImpact(start,end),feet=runtime.boy.position,playerBox={min:{x:feet.x-.43,y:feet.y,z:feet.z-.43},max:{x:feet.x+.43,y:feet.y+runtime.playerPhysicalHeight(),z:feet.z+.43}},playerHit=runtime.invuln<=0&&runtime.boarFormTime<=0?segmentBoxEntry(start,end,playerBox,.22):null;
    if(playerHit!==null&&(!impact||playerHit<impact.t)){
