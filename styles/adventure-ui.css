@@ -38,3 +38,13 @@ button,input,select{font-size:15px}button{border-radius:15px;border-color:#f8e7b
 .fullscreenIcon i:nth-child(3){--corner:270deg}
 .fullscreenIcon i:nth-child(4){--corner:180deg}
 #fullscreen[data-fullscreen="true"] .fullscreenIcon{--direction:180deg}
+
+#worldHints{--objective-top:clamp(150px,22vh,190px)}
+#worldHints [data-hint="exit"],#worldHints [data-hint="goal"]{left:50%;top:var(--objective-top);transform:translateX(-50%);width:max-content}
+#worldHints:has([data-hint="exit"]:not([hidden])) [data-hint="goal"]{top:calc(var(--objective-top) + 70px)}
+#worldHints [data-hint="friend"]{right:12px;top:66px;transform:none}
+.worldHint i[hidden]{display:none}
+@media(max-height:500px){
+ #worldHints{--objective-top:106px}
+ #worldHints:has([data-hint="exit"]:not([hidden])) [data-hint="goal"]{top:calc(var(--objective-top) + 54px)}
+}
