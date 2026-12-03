@@ -1,3 +1,5 @@
+import {bonusArena} from './boss-encounter.js?v=232';
+import {METEOR_IMPACT} from '../boss-phases.js?v=232';
 import {remainingExitTasks} from "../exit-hints.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";
 
@@ -19,7 +21,10 @@ function updateAdventureHints(now){
   const text='💤 '+runtime.formatTime(runtime.dreamVisit.remaining)+' · Проснуться';
   if(dreamTimer.textContent!==text)dreamTimer.textContent=text;
  }else if(boss){
-  goal={text:'Босс · '+boss.hp+'/'+boss.maxHp,ratio:boss.hp/boss.maxHp,kind:'boss'};
+  const arena=bonusArena(runtime);
+  const remaining=Math.max(0,Math.ceil(METEOR_IMPACT-runtime.levelTime));
+  const timer=remaining?' · ☄️ '+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'):' · ☄️ Удар';
+  goal={text:(arena?'Кот · ':'Босс · ')+boss.hp+'/'+boss.maxHp+(arena?timer:''),ratio:boss.hp/boss.maxHp,kind:'boss'};
  }else if(runtime.level<6){
   const z=runtime.level===1?-33:-37;
   const alpha=opacity(Math.hypot(player.x,player.z-z),22,52);
