@@ -19,7 +19,7 @@ export class AdventureHud{
  }
  active(on){this.root.hidden=!on;this.hints.hidden=!on;const clock=this.doc.getElementById('stormMeter');if(clock)clock.hidden=!on||!this.clock}
  log(text){if(this.journal[0]!==text)this.journal.unshift(text);this.journal.length=Math.min(this.journal.length,5);const list=this.doc.getElementById('pauseJournal');if(list)list.textContent=this.journal.join('\n')}
- hint(key,data){const el=this.slots[key];el.hidden=!data;if(!data)return;el.style.left=data.x+'px';el.style.top=data.y+'px';const label=el.querySelector('span');if(label.textContent!==data.text)label.textContent=data.text;el.dataset.kind=data.kind||key;
+ hint(key,data){const el=this.slots[key];el.hidden=!data;if(!data)return;if(data.x!==undefined&&data.y!==undefined){el.style.left=data.x+'px';el.style.top=data.y+'px';}else{el.style.removeProperty('left');el.style.removeProperty('top');}const label=el.querySelector('span');if(label.textContent!==data.text)label.textContent=data.text;el.dataset.kind=data.kind||key;
   if(data.opacity===undefined)el.style.removeProperty('--hint-opacity');
   else el.style.setProperty('--hint-opacity',data.opacity.toFixed(2));const bar=el.querySelector('i');bar.hidden=data.ratio===undefined;if(data.ratio!==undefined)el.style.setProperty('--fill',Math.round(Math.max(0,Math.min(1,data.ratio))*100)+'%')}
 }
