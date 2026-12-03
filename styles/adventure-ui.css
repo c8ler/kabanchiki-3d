@@ -8,7 +8,8 @@ button,input,select{font-size:15px}button{border-radius:15px;border-color:#f8e7b
 #foodMeter .meter-track::after{background:#f2ca78}#formMeter .meter-track::after{background:#dab7e6}#formMeter{width:132px}
 .resource.attention{opacity:1;transform:scale(1.07);border-color:#fff1cb}.resource.low{opacity:.96;border-color:#efaa70}.resource.low .meter-track::after{background:#ef966e}
 #worldHints{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
-.worldHint{position:absolute;transform:translate(-50%,-100%);max-width:240px;border-radius:13px;padding:7px 11px;color:#fff6e2;background:#16332bc9;border:1px solid #fff0c74a;font-size:13px;font-weight:800;text-align:center;box-shadow:0 3px 12px #0002;--fill:100%;opacity:.78;white-space:nowrap}
+.worldHint{position:absolute;transform:translate(-50%,-100%);max-width:240px;border-radius:13px;padding:7px 11px;color:#fff6e2;background:#16332bc9;border:1px solid #fff0c74a;font-size:13px;font-weight:800;text-align:center;box-shadow:0 3px 12px #0002;--fill:100%;opacity:var(--hint-opacity,.78);white-space:nowrap}
+#dreamWakeTimer{left:50%;top:17%;pointer-events:auto;cursor:pointer;opacity:1;font-family:inherit;touch-action:manipulation}
 .worldHint i{display:block;height:4px;background:#fff2;border-radius:4px;margin-top:5px;overflow:hidden}.worldHint i::after{content:"";display:block;height:100%;width:var(--fill);background:#b6dca1;border-radius:4px;transition:width .2s}
 .worldHint[data-kind="boss"] i::after{background:#f0a077}.worldHint[data-kind="reward"]{font-size:20px;opacity:1;color:#fff0b2;border:0;background:#254233ba;padding:6px 12px}
 #message{top:108px;padding:9px 14px;max-width:min(480px,80vw);border-width:1px;border-radius:15px;background:#193a31df;font-size:14px;box-shadow:0 4px 14px #0002}
@@ -28,4 +29,4 @@ button,input,select{font-size:15px}button{border-radius:15px;border-color:#f8e7b
 
 #buttons #homeAction{position:absolute;right:0;top:56px;white-space:nowrap}#pauseMenu details>summary{cursor:pointer;font-weight:700;padding:3px 0}#pauseMenu .menuBtns{margin:12px 0}#pauseMenu .menuBtns #resume{background:#67a743}
 
-[data-hint="goal"][data-kind="exit"]{max-width:min(420px,88vw);white-space:normal;text-align:center;line-height:1.4}
+[data-hint="exit"]{max-width:min(420px,88vw);white-space:normal;text-align:center;line-height:1.4}

@@ -1549,6 +1549,7 @@ export const GAME_MODULES=[
       "stopFishing",
       "stopIslandFlight",
       "sun",
+      "syncArrivalCamp",
       "syncCraftUI",
       "syncHomeLocation",
       "syncHomeVisual",
@@ -1582,6 +1583,7 @@ export const GAME_MODULES=[
       "updateBedDream"
     ],
     "dependencies": [
+      "nextRegularFood",
       "adventureInventory",
       "armedBombs",
       "blastEffects",
@@ -1790,6 +1792,15 @@ export const GAME_MODULES=[
       "resetAdventureItems"
     ],
     "dependencies": [
+      "flashlightObj",
+      "hasFlashlight",
+      "levelTime",
+      "mats",
+      "nearestSafeSpawn",
+      "rand",
+      "startBoarForm",
+      "startCatForm",
+      "torch",
       "refreshRoadSurface",
       "adventureCollected",
       "adventureDestroyed",
@@ -1979,6 +1990,7 @@ export const GAME_MODULES=[
       "sunDisc",
       "sunHalo",
       "syncAdventureItems",
+      "syncArrivalCamp",
       "syncHomeLocation",
       "syncMeadowGrass",
       "syncWorldGeneration",
@@ -2236,6 +2248,9 @@ export const GAME_MODULES=[
       "buildCinemaPerson",
       "buildCinemaCar",
       "cinematicAssets",
+      "arrivalCamp",
+      "buildPicnicBlanket",
+      "syncArrivalCamp",
       "cachedCinemaCar",
       "cachedCinemaPeople",
       "prepareCinematicAssets",
@@ -2247,9 +2262,9 @@ export const GAME_MODULES=[
       "advanceFamilyDialogue",
       "block",
       "camera",
-      "familyDoorSlab",
       "familyMembers",
       "flashlightLensMat",
+      "groundSurfaceHeightAt",
       "hemi",
       "makeFamily",
       "mats",
@@ -2268,13 +2283,14 @@ export const GAME_MODULES=[
       "protectCinematicAction"
     ],
     "dependencies": [
-      "level",
       "apples",
+      "arrivalCamp",
       "block",
       "boarFormTime",
       "boy",
       "boyPackMat",
       "buildCinemaPerson",
+      "buildPicnicBlanket",
       "camera",
       "catFormModel",
       "catFormTime",
@@ -2282,7 +2298,7 @@ export const GAME_MODULES=[
       "cinemaCar",
       "cinemaPerson",
       "craftWorld",
-      "familyDoorSlab",
+      "hideDoor",
       "familyHideout",
       "familyMembers",
       "flashlightLensMat",
@@ -2295,6 +2311,7 @@ export const GAME_MODULES=[
       "lairObstacles",
       "lakeExitProps",
       "lastDeathBoar",
+      "level",
       "locationExitProps",
       "makeBoar",
       "makeFoodModel",
@@ -2634,6 +2651,7 @@ export const GAME_MODULES=[
       "clearInput"
     ],
     "dependencies": [
+      "wakeFromDream",
       "DIFF_NAMES",
       "__autoTest",
       "act",
@@ -2811,6 +2829,7 @@ export const GAME_MODULES=[
       "houseCeilingAt"
     ],
     "dependencies": [
+      "rideHop",
       "MOUNTED_ROCK_RADIUS",
       "PLAYER_RADIUS",
       "ROCK_PLAYER_RADIUS",
@@ -2870,6 +2889,7 @@ export const GAME_MODULES=[
       "playerSupportHeightAt"
     ],
     "dependencies": [
+      "dreamVisit",
       "PLAYER_RADIUS",
       "blockedByBoar",
       "boarFormTime",
@@ -3291,6 +3311,7 @@ export const GAME_MODULES=[
       "boarWallContacts"
     ],
     "dependencies": [
+      "arrivalCamp",
       "boarBody",
       "boarCollisionEpoch",
       "boarScale",
@@ -3437,6 +3458,8 @@ export const GAME_MODULES=[
       "moveFriendAroundObstacles"
     ],
     "dependencies": [
+      "settleBoarOnGround",
+      "terrainHeightAt",
       "PLAYER_RADIUS",
       "blockedByBoar",
       "boarBodies",
@@ -3915,6 +3938,7 @@ export const GAME_MODULES=[
       "updateSimulation"
     ],
     "dependencies": [
+      "moveRecoilBoar",
       "act",
       "apples",
       "battleFx",

@@ -2,8 +2,15 @@ import { roadCenterAt } from './world-surface.js?v=222';
 
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 const lerp=(a,b,t)=>a+(b-a)*t;
+export const INTRO_CAR_PARK_Z = 10;
+export const INTRO_BLANKET = { x: -11.2, z: 8 };
+
+export function isIntroBlanketArea(x, z, pad = 0) {
+ return Math.abs(x - INTRO_BLANKET.x) <= 1.5 + pad && Math.abs(z - INTRO_BLANKET.z) <= 1 + pad;
+}
+
 export function introCarPoseAt(z, level) {
- const lane = sample => sample <= 10 ? 0 : roadCenterAt(level, sample) * ease((sample - 10) / 4);
+ const lane = sample => sample <= INTRO_CAR_PARK_Z ? 0 : roadCenterAt(level, sample) * ease((sample - INTRO_CAR_PARK_Z) / 4);
  const tangent = (lane(z + .05) - lane(z - .05)) / .1;
  return { x: lane(z), z, yaw: Math.PI + Math.atan(tangent) };
 }
@@ -29,7 +36,7 @@ export function introStagingAt(t){
  });
  const hero={...walk(-8,6,4.55,-1),visible:t>=4.55};
  const boars=[-4,3.8,6.2].map((x,i)=>{const sx=[-9,0,10][i],sz=[-23,-26,-24][i],z=[6,6.7,5.7][i],enter=ease((t-(8+i*.18))/3.9),run=Math.max(0,(t-12)/3.2),side=i===0?-1:1,dx=side*(25+i*3),dz=-16-i*2;return {visible:t>=8+i*.18&&t<15,x:lerp(sx,x,enter)+run*dx,z:lerp(sz,z,enter)+run*dz,yaw:run>0?Math.atan2(dx,dz):Math.atan2(x-sx,z-sz),scale:.82+.18*enter}});
- return {carZ:24-14*ease(t/4),headlights:t<4.1,people,hero,boars,blanketVisible:t>=6.1,blanketScale:.02+.98*ease((t-6.1)/1.4),foodVisible:t>=7.6};
+ return {carZ:lerp(24,INTRO_CAR_PARK_Z,ease(t/4)),headlights:t<4.1,people,hero,boars,blanketVisible:t>=6.1,blanketScale:.02+.98*ease((t-6.1)/1.4),foodVisible:t>=7.6};
 }
 
 export function outroStagingAt(t){

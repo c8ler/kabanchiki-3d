@@ -27,21 +27,24 @@ export function createModule(runtime){
  function enterSandbox(dream=false){const previousResources=captureSceneResources(runtime.scene);try{runtime.resetCaravan(7);
   runtime.stopIslandFlight();
   if(!dream){if(runtime.dreamVisit?.active)runtime.wakeFromDream();leaveSandbox();sandboxReturnSeason=runtime.currentSeason;runtime.loadLevel(2)}else sandboxReturnSeason=runtime.currentSeason;sandboxMode=true;craftUnlocked=homeUnlocked=true;runtime.level=SECRET_LEVEL;
-  runtime.clearEntities(runtime.foes);runtime.clearEntities(runtime.familyMembers);runtime.clearEntities(runtime.friends);
-  runtime.locationExit=null;runtime.opening=null;runtime.lakeExitProps.visible=false;
+  for(const actors of [runtime.foes,runtime.familyMembers,runtime.friends]){
+   if(dream){for(const actor of actors)actor.g.visible=false;actors.length=0}
+   else runtime.clearEntities(actors);
+  }
+  runtime.locationExit=null;runtime.opening=null;if(runtime.lakeExitProps)runtime.lakeExitProps.visible=false;
   for(const props of runtime.locationExitProps.values())props.visible=false;
   for(const h of runtime.houseObjects)h.visible=false;
   runtime.homeYard.visible=false;for(const p of runtime.homePiles)p.visible=false;
   runtime.lakeVisual.visible=runtime.riverVisual.visible=runtime.forestVisual.visible=runtime.forestGround.visible=false;
   for(const t of runtime.treeObjects)t.visible=false;for(const [,,,m]of runtime.rockPositions)if(m)m.visible=false;
   for(const o of runtime.biomeObjects)o.visible=false;
-  for(const a of runtime.apples)removeSceneObject(runtime.scene,a.g);runtime.apples.length=0;
-  for(const a of runtime.adventurePickups)if(dream)a.g.removeFromParent();else runtime.disposePickupVisual(a.g);runtime.adventurePickups.length=0;
+  for(const a of runtime.apples){if(dream)a.g.visible=false;else removeSceneObject(runtime.scene,a.g)}runtime.apples.length=0;
+  for(const a of runtime.adventurePickups)if(dream)a.g.visible=false;else runtime.disposePickupVisual(a.g);runtime.adventurePickups.length=0;
   sandboxVisual??=createIsland(THREE,runtime.mats);if(!sandboxVisual.parent)runtime.scene.add(sandboxVisual);sandboxVisual.visible=true;for(const q of sandboxVisual.userData.supplies){q.left=0;q.g.visible=true}for(const m of sandboxVisual.userData.mushrooms){m.spent=false;m.left=null;for(const part of m.parts)part.visible=true;m.cap.scale.y=.45}
   runtime.treeSolidMeshes.push(...sandboxVisual.userData.solids);runtime.rockPositions.push(...sandboxVisual.userData.rocks);
   for(const [,,,m]of sandboxVisual.userData.rocks)m.visible=true;
   runtime.craftWorld.visible(SECRET_LEVEL);runtime.catLife.root.visible=false;runtime.birdLife.root&&(runtime.birdLife.root.visible=false);
-  runtime.portalObj.g.visible=false;runtime.roadSurface.visible=runtime.roadEdge.visible=false;
+  runtime.portalObj.g.visible=false;runtime.roadSurface.visible=runtime.roadEdge.visible=false;runtime.syncArrivalCamp(7);
   runtime.currentSeason='summer';runtime.seasonVisual.visible=false;runtime.levelTime=0;runtime.weatherStage=0;runtime.weatherGroup.visible=false;runtime.tornadoState.reset();
   runtime.$('pauseSeason').closest('label').hidden=true;creativeNight=false;runtime.scene.background.set(0xb1a8e0);runtime.scene.fog.color.copy(runtime.scene.background);runtime.scene.fog.near=40;runtime.scene.fog.far=120;
   runtime.sun.intensity=2;runtime.hemi.intensity=1.8;runtime.ground.material.color.set(0xcbd2eb);

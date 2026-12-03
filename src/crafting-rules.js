@@ -10,3 +10,8 @@ export const RECIPES={
 export function craftResult(kind,stock){const r=RECIPES[kind];if(!r||!Number.isFinite(stock.wood)||!Number.isFinite(stock.food)||stock.wood<r.wood||stock.food<r.food||(stock.wool||0)<(r.wool||0))return null;const next={...stock,wood:stock.wood-r.wood,food:stock.food-r.food,bombs:(stock.bombs||0)+(kind==='bomb'?1:0)};if(r.wool||kind==='wool')next.wool=(stock.wool||0)-(r.wool||0)+(kind==='wool'?2:0);return next}
 export function blastDamage(distance,maxHealth=4){return distance>=BOMB_RADIUS?0:Math.max(1,Math.ceil(maxHealth*(1-distance/BOMB_RADIUS)))}
 export function advanceFuse(left,dt){return Math.max(0,left-Math.max(0,dt))}
+
+const RARE_BONUSES=['cat','boar','bomb','light','heal','supplies'];
+export function rollRareBonuses(random=Math.random){
+ return RARE_BONUSES.filter(()=>random()<.01);
+}

@@ -6,7 +6,7 @@ export function createQaPart(runtime){return {
   this.v212Setup(n);runtime.levelBoarsTotal=n<6?3:1;runtime.levelBoarsDone=done||only==='family'?runtime.levelBoarsTotal:1;runtime.levelFamilyTotal=[1,0,1,0,2,0][n-1];runtime.levelFamilyDone=done||only==='boars'?runtime.levelFamilyTotal:0;for(const f of runtime.familyMembers)f.done=done||only==='boars';
   if(n===6&&done)for(const f of runtime.foes)f.isBoss=false;
   runtime.boy.position.set(0,runtime.terrainHeightAt(0,-31),-31);runtime.camMode=1;runtime.yaw=Math.PI;runtime.camera.position.set(0,6,-21);runtime.camera.lookAt(0,1,-37);runtime.paused=false;runtime.updateAdventureHints(performance.now());runtime.paused=true;
-  const el=document.querySelector('[data-hint="goal"]');return{text:el.querySelector('span').textContent,kind:el.dataset.kind,hidden:el.hidden};
+  const el=document.querySelector('[data-hint="exit"]');return{text:el.querySelector('span').textContent,kind:el.dataset.kind,hidden:el.hidden};
  },
  v219FeedSetup({blocked=false,full=false,mounted=false,food='apple'}={}){
   this.v212Setup(3);runtime.craftWorld.clear();for(const f of runtime.foes)f.flee=true;if(runtime.friend)runtime.scene.remove(runtime.friend.g);const q=runtime.nearestSafeSpawn(0,20,.8)||[0,20];runtime.boy.position.set(q[0],runtime.terrainHeightAt(...q),q[1]);runtime.friend=runtime.makeBoar(q[0]+3,q[1],true);runtime.friendHP=full?runtime.diffCfg().friendHP:Math.max(1,runtime.diffCfg().friendHP-1);runtime.friend.g.position.y=runtime.terrainHeightAt(q[0]+3,q[1]);runtime.food=4;runtime.fishStock=food==='fish'?1:0;runtime.yellowAppleStock=food==='yellow'?1:0;runtime.yellowMushroomStock=0;runtime.nextRegularFood='apple';runtime.throwCooldown=0;runtime.yaw=Math.PI;runtime.camMode=1;runtime.py=runtime.vy=0;runtime.invuln=999;

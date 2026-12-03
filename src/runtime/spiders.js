@@ -6,11 +6,12 @@ export function createModule(runtime){
  function environment(){return{ground,water:(x,z)=>runtime.waterAt(x,z),wet:(x,z)=>(runtime.waterAt(x,z)?.depth||0)>.08,player:runtime.boy,animal:runtime.catFormTime>0||runtime.boarFormTime>0,
   clear:(a,b)=>runtime.clearWallLine(a,new THREE.Vector3(b.x,b.y+.45,b.z)),
   attached:()=>runtime.notice('🕷 Паук забрался на Тимура! Прыгни, чтобы его стряхнуть.'),
-  damage:kind=>{
+  damage:()=>{
    if(!runtime.started||runtime.paused||runtime.cinematicRunning||runtime.endShown||runtime.win||runtime.life<=0||runtime.sandboxMode||runtime.invuln>0)return false;
-   runtime.life=Math.max(0,runtime.life-1);runtime.statsData.damage++;runtime.invuln=1.2;runtime.playerHitFeedback('spider');
-   runtime.notice(kind==='bite'?'🕷 Укус! Яд действует 8 секунд. Прыгай, чтобы стряхнуть паука.':'🕷 Яд от укуса отнимает здоровье.');
-   runtime.hud();if(runtime.life<=0)runtime.showEnd(false);return true;
+   if(runtime.life>1){runtime.life--;runtime.statsData.damage++;runtime.playerHitFeedback('spider')}
+   runtime.invuln=1.2;
+   runtime.notice('🕷 Паук укусил Тимура один раз и спрыгнул.');
+   runtime.hud();return true;
   }}}
  function refreshSpiderSurfaces(force=false){
   const key=runtime.worldEpoch+':'+runtime.craftWorld.epoch+':'+runtime.level,now=performance.now();
@@ -30,10 +31,10 @@ export function createModule(runtime){
   spiderLife.root.visible=runtime.started&&!runtime.cinematicRunning;return made;
  }
  function spawnTreeSpider(){refreshSpiderSurfaces(true);const p=runtime.boy.position,trees=runtime.treeSolidMeshes.filter(m=>m.parent?.visible!==false).map(mesh=>({mesh,d:Math.hypot(mesh.parent.position.x-p.x,mesh.parent.position.z-p.z)})).filter(q=>q.d>5&&q.d<24).sort((a,b)=>a.d-b.d);for(const {mesh} of trees){const q=spiderLife.surfaces.find(s=>s.mesh===mesh);if(!q||q.box.max.y<1.5)continue;const x=(q.box.min.x+q.box.max.x)/2,z=q.box.max.z+.04,y=Math.min(q.box.max.y-.2,q.box.min.y+1.4);if((runtime.waterAt(x,z)?.depth||0)>.08)continue;const s=spiderLife.spawn(x,y,z,runtime.level);if(!s)return null;spiderLife.enterFace(s,q,'z',1);s.natural=true;s.life=75;s.immune=3;return s}return null}
- function shakeOffSpiders(){const count=spiderLife.shake(runtime.boy,environment());if(count)runtime.notice('🕷 Паук стряхнут! Если он успел укусить, яд ещё немного действует.');return count}
+ function shakeOffSpiders(){const count=spiderLife.shake(runtime.boy,environment());if(count)runtime.notice('🕷 Паук стряхнут!');return count}
  function resetSpiders(){spiderLife.clear();surfaceKey='';for(const b of runtime.boarBodies()){b.spiderFear=0;b.spiderEscape=null;b.route=null;b.navigation=null}}
  function updateSpiders(dt,elapsed){
-  if(lastLevel!==runtime.level){for(const b of runtime.boarBodies()){b.spiderFear=0;b.spiderEscape=null}lastLevel=runtime.level}spiderLife.visit(runtime.level);if(!spiderLife.spiders.length&&!spiderLife.venom)return;refreshSpiderSurfaces();
+  if(lastLevel!==runtime.level){for(const b of runtime.boarBodies()){b.spiderFear=0;b.spiderEscape=null}lastLevel=runtime.level}spiderLife.visit(runtime.level);if(!spiderLife.spiders.length&&!spiderLife.webs.length)return;refreshSpiderSurfaces();
   runtime.visualOnly(()=>spiderLife.update(elapsed,environment()));
   if(runtime.life<=0||runtime.cinematicRunning)return;
   for(const b of runtime.boarBodies()){

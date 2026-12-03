@@ -3,6 +3,10 @@
 .menuOverlay>div,#intro>div,#pauseMenu>div,#endScreen>div,#familyPopup>div,#statsScreen>div{width:min(560px,100%)!important;max-width:100%!important;max-height:100%!important;min-width:0;min-height:0;margin:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scroll-padding-block:62px 12px;overflow-wrap:anywhere}
 #statsScreen>div{width:min(760px,100%)!important}
 .menuOverlay button,.menuOverlay summary,#intro button,#intro summary,#pauseMenu button,#pauseMenu summary,#endScreen button,#familyPopup button,#statsScreen button{touch-action:pan-y;max-width:100%;white-space:normal;overflow-wrap:anywhere;min-width:0;flex-shrink:1}
+#intro .menuStartActions{display:grid;gap:12px;margin-top:12px}
+#intro .menuStartActions button{margin:0}
+#intro .menuStartActions button:focus-visible{outline-offset:-5px}
+#intro .menuStartActions #start:focus-visible{outline-color:#523b23}
 .menuBtns{min-width:0;max-width:100%;flex-wrap:wrap}.menuBtns>*{max-width:100%;min-width:0}
 .pauseHeader{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1b3f34;padding:8px 0 10px;border-bottom:1px solid #d6d6ad33;margin-bottom:10px}
 #pauseMenu .pauseHeader h2{margin:0;font-size:25px}#pauseMenu .pauseHeader #resume{background:#73a84a;padding:10px 14px;flex-shrink:0;font-size:14px}

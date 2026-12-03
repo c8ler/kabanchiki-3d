@@ -2,7 +2,7 @@ import { PLAYER_HEIGHTS } from "../player-house-physics.js?v=222";
 import { forestEdgeBlocked } from "../world-interactions.js?v=222";
 import { HOME_SITE } from "../home-construction.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";
-import { bridgeRailBlocked } from "../world-surface.js?v=222";
+import { bridgeRailBlocked, BRIDGE_DECK_HEIGHT, BRIDGE_RAIL_TOP } from "../world-surface.js?v=222";
 import { forestExitBlocked } from "../opening-adventure.js?v=222";
 
 // Owns 8 bindings. See docs/architecture.md for startup order.
@@ -17,7 +17,11 @@ if(runtime.caravanObstacle(x,z,(runtime.mountedFriend?.8:runtime.PLAYER_RADIUS)+
  if(runtime.level===1&&runtime.opening&&forestEdgeBlocked(x,z,runtime.mountedFriend?.7:runtime.PLAYER_RADIUS+pad,runtime.opening.passageOpen))return true;
  const rr=runtime.PLAYER_RADIUS+pad;if(runtime.helperBlocksPlayer(x,z)||runtime.debrisBlocks(x,z,rr))return true;
  // v165: on foot the bridge rail blocks at deck height, but a normal jump can clear it.
- if(runtime.level===4&&(runtime.mountedFriend||runtime.py<.62)&&bridgeRailBlocked(x,z,runtime.mountedFriend?.86:rr))return true;
+ if(runtime.level===4&&bridgeRailBlocked(x,z,runtime.mountedFriend?.86:rr)){
+  const feet=runtime.mountedFriend?BRIDGE_DECK_HEIGHT+runtime.rideHop.height
+   :runtime.py+runtime.terrainHeightAt(runtime.boy.position.x,runtime.boy.position.z);
+  if(feet<BRIDGE_RAIL_TOP)return true;
+ }
  if(runtime.craftWorld.blocked(x,z,runtime.terrainHeightAt(x,z)+runtime.py,rr,playerPhysicalHeight()))return true;if(runtime.catLife.blocks(x,z,runtime.py,rr))return true;if(runtime.circleHitsTreeGeometry(x,z,rr))return true;
  if((runtime.mountedFriend||runtime.boarFormTime>0)&&(runtime.boarTreeContacts(runtime.playerBoarBody(),x,z).length||runtime.boarWallContacts(runtime.playerBoarBody(),x,z).length||!runtime.boarLakeStepAllowed(runtime.playerBoarBody(),x,z)))return true;
  if(runtime.mountainBlockedAt(x,z,runtime.mountedFriend?runtime.MOUNTED_ROCK_RADIUS:rr))return true;
