@@ -38,9 +38,13 @@ async function goFullscreen(){
 
 function syncFullscreenButton(){
   const on=!!(document.fullscreenElement||document.webkitFullscreenElement||document.mozFullScreenElement||document.msFullscreenElement);
-  runtime.$('fullscreen').textContent=on?'🗗':'⛶';
-  runtime.$('introFullscreen').textContent=on?'🗗 Выйти из полного экрана':'⛶ На весь экран';
-  runtime.$('menuFullscreen').textContent=on?'🗗 Выйти из полного экрана':'⛶ Полный экран';
+  const button=runtime.$('fullscreen');
+  const label=on?'Выйти из полного экрана':'На весь экран';
+  button.dataset.fullscreen=String(on);
+  button.setAttribute('aria-label',label);
+  button.title=label;
+  runtime.$('introFullscreen').textContent=label;
+  runtime.$('menuFullscreen').textContent=on?label:'Полный экран';
 }
  return {
   bindings:{

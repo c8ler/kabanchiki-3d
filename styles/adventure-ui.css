@@ -30,3 +30,11 @@ button,input,select{font-size:15px}button{border-radius:15px;border-color:#f8e7b
 #buttons #homeAction{position:absolute;right:0;top:56px;white-space:nowrap}#pauseMenu details>summary{cursor:pointer;font-weight:700;padding:3px 0}#pauseMenu .menuBtns{margin:12px 0}#pauseMenu .menuBtns #resume{background:#67a743}
 
 [data-hint="exit"]{max-width:min(420px,88vw);white-space:normal;text-align:center;line-height:1.4}
+
+#buttons #fullscreen{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:0}
+.fullscreenIcon{display:grid;grid-template-columns:repeat(2,7px);grid-template-rows:repeat(2,7px);gap:4px;pointer-events:none}
+.fullscreenIcon i{display:block;border-top:2px solid currentColor;border-left:2px solid currentColor;transform:rotate(calc(var(--corner,0deg) + var(--direction,0deg)))}
+.fullscreenIcon i:nth-child(2){--corner:90deg}
+.fullscreenIcon i:nth-child(3){--corner:270deg}
+.fullscreenIcon i:nth-child(4){--corner:180deg}
+#fullscreen[data-fullscreen="true"] .fullscreenIcon{--direction:180deg}
