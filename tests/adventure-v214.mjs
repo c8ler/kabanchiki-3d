@@ -15,3 +15,24 @@ test('cats split sealed route searches across frames instead of searching every 
 import fs from 'node:fs';
 const source=readGameSource();function extract(name){const i=source.indexOf('function '+name+'(');let start=source.indexOf('{',i),depth=1,end=start+1;for(;depth;end++){if(source[end]==='{')depth++;if(source[end]==='}')depth--}return source.slice(i,end)}
 test('player boar opens the exit alone only after all quests and an actual nearby impact',()=>{const props={userData:{breakerTime:0}},boy={position:{x:0,z:-35.4}};let complete=false,hits=0;const update=new Function('boarFormTime','questsComplete','boy','bossBattleImpact','effect','notice','animateBreakableExit',extract('updateExitBreaker')+';return updateExitBreaker')(30,()=>complete,boy,()=>hits++,()=>{},()=>{},()=>{});assert.equal(update(props,.5,-39),false);assert.equal(hits,0);complete=true;boy.position.x=15;assert.equal(update(props,.5,-39),false);boy.position.x=0;assert.equal(update(props,.5,-39),false);assert.equal(update(props,.5,-39),true);assert.equal(hits,1);assert.equal(props.userData.breaker,undefined)});
+
+test('free play unlock persists after completing the story',()=>{
+ const map=new Map(),storage={getItem:key=>map.get(key),setItem:(key,value)=>map.set(key,value)};
+ const progress=new CampaignProgress(storage);
+ progress.sawIntro();
+ progress.enteredTutorial();
+ assert.equal(new CampaignProgress(storage).completed,false);
+ progress.completedStory();
+ const restored=new CampaignProgress(storage);
+ assert.equal(restored.completed,true);
+ assert.equal(restored.firstLevel,2);
+});
+
+test('only a previously recorded full story victory unlocks free play',()=>{
+ const key='kabanchiki3d_results';
+ const results=[{win:true,level:6,family:2},{win:false,level:6,family:4}];
+ const storage={getItem:name=>name===key?JSON.stringify(results):null};
+ assert.equal(new CampaignProgress(storage).completed,false);
+ results.push({win:true,level:6,family:4});
+ assert.equal(new CampaignProgress(storage).completed,true);
+});

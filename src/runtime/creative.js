@@ -1,15 +1,19 @@
+import {freePlay, startFreePlay, VILLAGE_LEVEL, syncFreePlayMenu} from './free-play.js?v=234';
 import {bonusArena, resetBossEncounter} from './boss-encounter.js?v=232';
 import {captureSceneResources,disposeDetachedResources,removeSceneObject} from '../scene-resources.js?v=231';
 import * as THREE from '../../vendor/three/three.module.min.js';
-import {parseCheatCode} from '../cheat-codes.js?v=232';
+import {parseCheatCode} from '../cheat-codes.js?v=234';
 import {createIsland,islandDepth,SECRET_LEVEL} from '../creative-island.js?v=222';
 import {SecretEntry} from '../secret-entry.js?v=222';
 export function createModule(runtime){
  let secretEntry=new SecretEntry(),secretMenuOpen=false;
  const undoState=new Map();
- function openSecretMenu(){
+ function openSecretMenu({craftOnly=false}={}){
   if(!runtime.started||runtime.cinematicRunning||runtime.endShown||runtime.win||runtime.life<=0)return false;
-  runtime.enterCheatMode();craftUnlocked=true;runtime.syncCraftUI();runtime.$('craftPanel').open=true;runtime.setPause(true);secretMenuOpen=true;runtime.$('pauseMenu').style.display='none';runtime.$('secretMenu').style.display='grid';runtime.$('secretMenu').firstElementChild.scrollTop=0;return true;
+  if(!craftOnly&&!freePlay(runtime)&&!startFreePlay(runtime,true))return false;
+  runtime.$('secretMenu').dataset.craftOnly=String(craftOnly&&!freePlay(runtime));
+  runtime.$('freeToolsTitle').textContent=craftOnly&&!freePlay(runtime)?'Мастерская':'Свободный режим';
+  craftUnlocked=true;runtime.syncCraftUI();runtime.$('craftPanel').open=true;runtime.setPause(true);secretMenuOpen=true;runtime.$('pauseMenu').style.display='none';runtime.$('secretMenu').style.display='grid';runtime.$('secretMenu').firstElementChild.scrollTop=0;return true;
  }
  function closeSecretMenu(backToPause=true){
   secretMenuOpen=false;secretEntry.reset();runtime.$('secretMenu').style.display='none';
@@ -27,7 +31,7 @@ export function createModule(runtime){
  }
  function enterSandbox(dream=false){resetBossEncounter(runtime);const previousResources=captureSceneResources(runtime.scene);try{runtime.resetCaravan(7);
   runtime.stopIslandFlight();
-  if(!dream){if(runtime.dreamVisit?.active)runtime.wakeFromDream();leaveSandbox();sandboxReturnSeason=runtime.currentSeason;runtime.loadLevel(2)}else sandboxReturnSeason=runtime.currentSeason;sandboxMode=true;craftUnlocked=homeUnlocked=true;runtime.level=SECRET_LEVEL;
+  if(!dream){if(runtime.dreamVisit?.active)runtime.wakeFromDream();leaveSandbox();sandboxReturnSeason=runtime.currentSeason;runtime.loadLevel(2)}else sandboxReturnSeason=runtime.currentSeason;sandboxMode=true;craftUnlocked=homeUnlocked=true;runtime.level=SECRET_LEVEL;syncFreePlayMenu(runtime);
   for(const actors of [runtime.foes,runtime.familyMembers,runtime.friends]){
    if(dream){for(const actor of actors)actor.g.visible=false;actors.length=0}
    else runtime.clearEntities(actors);
@@ -59,11 +63,12 @@ export function createModule(runtime){
   const code=parseCheatCode(value),result=runtime.$('cheatResult');
   if(!code){result.textContent='Неизвестный код.';return false}
   if(!runtime.started||runtime.endShown||runtime.win||runtime.life<=0||runtime.cinematicRunning){result.textContent='Открой читы в меню паузы во время игры.';return false}
-  if((['level','sandbox','meteorArena'].includes(code.type))&&runtime.dreamVisit?.active){runtime.wakeFromDream();runtime.paused=true}
-  runtime.enterCheatMode();if(code.type==='caravan'&&runtime.cheatSession.has('caravan')){undoCheat(value);return true}runtime.keys={};runtime.stick.x=runtime.stick.y=0;runtime.jump=false;runtime.stopFishing();
+  if((['level','sandbox','meteorArena','village'].includes(code.type))&&runtime.dreamVisit?.active){runtime.wakeFromDream();runtime.paused=true}
+  if(!freePlay(runtime)&&!startFreePlay(runtime,true))return false;runtime.enterCheatMode();if(code.type==='caravan'&&runtime.cheatSession.has('caravan')){undoCheat(value);return true}runtime.keys={};runtime.stick.x=runtime.stick.y=0;runtime.jump=false;runtime.stopFishing();
   if(!undoState.has(code.type))undoState.set(code.type,{level:runtime.level,life:runtime.life,food:runtime.food,wood:runtime.adventureInventory.wood,wool:runtime.adventureInventory.wool,homeWood:runtime.home.wood});
   const supply=()=>{runtime.adventureInventory.wood=200;runtime.adventureInventory.wool=200;runtime.food=runtime.foodCapacity();runtime.home.wood=Math.max(8,runtime.home.wood)};
-  if(code.type==='sandbox'){enterSandbox();result.textContent='✨ Секретный остров открыт. Нажми «Продолжить».'}
+  if(code.type==='village'){runtime.loadLevel(VILLAGE_LEVEL);result.textContent='Жилая деревня готова. Нажми «В игру».'}
+  else if(code.type==='sandbox'){enterSandbox();result.textContent='✨ Секретный остров открыт. Нажми «Продолжить».'}
   else if(code.type==='level'||code.type==='meteorArena'){
    for(const shot of runtime.shots)removeSceneObject(runtime.scene,shot.g);runtime.shots.length=0;runtime.throwCooldown=0;runtime.endBoarForm();
    runtime.life=runtime.diffCfg().playerHP;runtime.invuln=3;runtime.py=runtime.vy=0;runtime.hasFlashlight=false;runtime.torch.intensity=0;runtime.loadLevel(code.level??6,{meteorArena:code.type==='meteorArena'});
@@ -73,7 +78,7 @@ export function createModule(runtime){
   else if(code.type==='caravan'){const made=runtime.spawnCaravan();result.textContent=made?'🛞 Караван вызван. Подъедь верхом на кабанчике и нажми E или кнопку у повозки. Повторное нажатие или × убирает караван.':'Не нашлось свободной сухой дороги или достигнут лимит 16 существ. Попробуй на открытом месте, например в деревне.';if(!made)return false}
   else if(code.type==='supplies'){supply();result.textContent='🎒 Припасы пополнены.'}
   else if(code.type==='heal'){runtime.spiderLife.cure();runtime.life=runtime.diffCfg().playerHP;result.textContent='💚 Здоровье восстановлено.'}
-  else if(code.type==='clear'){runtime.resetCaravan();runtime.cheatSession.stop({type:'caravan'});runtime.resetMonsters();runtime.flyingInsects.clear(null,{onlyCheats:true});runtime.spiderLife.clearCheats();runtime.craftWorld.clear();runtime.worldEpoch++;runtime.wallCacheEpoch=-1;result.textContent='🧹 Созданные предметы и спутники убраны.'}
+  else if(code.type==='clear'){runtime.resetCaravan();runtime.cheatSession.stop({type:'caravan'});runtime.resetMonsters();runtime.flyingInsects.clear(null,{onlyCheats:true});runtime.spiderLife.clearCheats();for(const item of [...runtime.craftWorld.items])if(!item.villageFixture)runtime.craftWorld.remove(item);runtime.craftWorld.stock={};runtime.craftWorld.selected='';runtime.worldEpoch++;runtime.wallCacheEpoch=-1;result.textContent='🧹 Созданные предметы и спутники убраны.'}
   else if(['spawnBee','spawnMosquito','spawnButterfly'].includes(code.type)){const kind={spawnBee:'bee',spawnMosquito:'mosquito',spawnButterfly:'butterfly'}[code.type],n=runtime.spawnFlying(kind,kind==='mosquito'?3:2,true);result.textContent=n?'Выпущено: '+n+'. Бабочки мирные, пчёлы и комарики очень редко жалят и кусают.':'Лимит: не больше 16 существ на карте, либо рядом преграда.'}
   else if(['spawnZombie','spawnScreamer','spawnBrute'].includes(code.type)){const kind={spawnZombie:'zombie',spawnScreamer:'screamer',spawnBrute:'brute'}[code.type],made=runtime.spawnMonster(kind);result.textContent=made?'Монстр появился! Защищайся кабанчиками или бомбами. Зомби преследует, скример поджидает, громила охраняет место.':'Нет свободного места или достигнут лимит 16 существ.'}
   else if(code.type==='spawnSpider'){const n=runtime.spawnCheatSpiders();result.textContent=n?'🕷 Выпущено пауков: '+n+'. Они плетут паутину и опасно кусаются. Прыжок стряхивает паука с Тимура.':'🕷 Не получилось выпустить: лимит 12 пауков или рядом только вода.'}
@@ -92,7 +97,7 @@ export function createModule(runtime){
   if(['spawnBee','spawnMosquito','spawnButterfly'].includes(code.type))runtime.flyingInsects.clear({spawnBee:'bee',spawnMosquito:'mosquito',spawnButterfly:'butterfly'}[code.type],{onlyCheats:true});
   else if(['spawnZombie','spawnScreamer','spawnBrute'].includes(code.type))runtime.monsterLife.clear({spawnZombie:'zombie',spawnScreamer:'screamer',spawnBrute:'brute'}[code.type]);
   else if(code.type==='spawnSpider'){runtime.spiderLife.clearCheats()}
-  else if(code.type==='spawnCat'||code.type==='spawnDog'){const kind=code.type==='spawnCat'?'cat':'dog';for(const item of [...runtime.craftWorld.items])if(item.kind===kind)runtime.craftWorld.remove(item);delete runtime.craftWorld.stock[kind];if(runtime.craftWorld.selected===kind)runtime.craftWorld.selected=''}
+  else if(code.type==='spawnCat'||code.type==='spawnDog'){const kind=code.type==='spawnCat'?'cat':'dog';for(const item of [...runtime.craftWorld.items])if(item.kind===kind&&!item.villageFixture)runtime.craftWorld.remove(item);delete runtime.craftWorld.stock[kind];if(runtime.craftWorld.selected===kind)runtime.craftWorld.selected=''}
   else if(code.type==='caravan'){runtime.resetCaravan()}
   else if(code.type==='tornado'){runtime.tornadoState.cancel();runtime.tornadoVisual.reset()}
   else if(code.type==='friend'){if(runtime.mountedFriend){runtime.mountedFriend=false;runtime.setRiderPose(false);runtime.rideHop.reset();runtime.py=runtime.vy=0;runtime.boy.position.y=runtime.terrainHeightAt(runtime.boy.position.x,runtime.boy.position.z);runtime.dismountLatch.leave(performance.now())}if(runtime.friend){removeSceneObject(runtime.scene,runtime.friend.g);runtime.friend=null}}
@@ -103,7 +108,7 @@ export function createModule(runtime){
   else if(code.type==='supplies'&&saved){runtime.adventureInventory.wood=saved.wood;runtime.adventureInventory.wool=saved.wool;runtime.food=saved.food;runtime.home.wood=saved.homeWood}
   else if(code.type==='heal'&&saved)runtime.life=Math.max(1,Math.min(runtime.diffCfg().playerHP,saved.life));
   else if(code.type==='light'){runtime.hasFlashlight=false;runtime.torch.intensity=0}
-  else if(['sandbox','level','meteorArena'].includes(code.type)){const n=saved?.level;if(n===7)enterSandbox();else runtime.loadLevel(n||1)}
+  else if(['sandbox','level','meteorArena','village'].includes(code.type)){const n=saved?.level;if(n===7)enterSandbox();else runtime.loadLevel(n||1)}
   runtime.cheatSession.stop(code);runtime.updateCheatMode();undoState.delete(code.type);runtime.worldEpoch++;runtime.wallCacheEpoch=-1;runtime.syncCraftUI();runtime.hud();runtime.$('cheatResult').textContent='Эффект выбранного чита убран.';
  }
  return {bindings:{
@@ -118,15 +123,17 @@ export function createModule(runtime){
  "refillCreative":{get:()=>refillCreative},"leaveSandbox":{get:()=>leaveSandbox},"enterSandbox":{get:()=>enterSandbox},"updateCreative":{get:()=>updateCreative},"applyCheat":{get:()=>applyCheat}
  },initialize(){
  for(const button of runtime.$('cheatButtons').querySelectorAll('[data-cheat]')){const value=button.dataset.cheat;if(value==='CLEAR'||value==='TIMUR')continue;const undo=document.createElement('button');undo.type='button';undo.dataset.undoCheat=value;undo.textContent='×';undo.title='Убрать этот чит';undo.setAttribute('aria-label','Убрать: '+button.textContent);undo.onclick=()=>undoCheat(value);const pair=document.createElement('div');pair.className='cheatPair';button.replaceWith(pair);pair.append(button,undo);button.style.cssText='flex:1;min-width:0';undo.className='cheatUndo'}
- const categories=[['🗺 Локации',['LEVEL1','LEVEL2','LEVEL3','LEVEL4','LEVEL5','LEVEL6','METEOR','SANDBOX']],['🐾 Животные',['SPAWNCAT','DOG','FRIEND','SPIDERS','BEES','MOSQUITOES','BUTTERFLIES']],['👻 Страшилки',['ZOMBIE','SCREAMER','BRUTE']],['🧰 Предметы и припасы',['HOME','SUPPLIES','BOMB','LIGHT','HEAL','CLEAR']],['✨ Погода и превращения',['TORNADO','BOAR','CAT','TIMUR']],['🎭 Шутки',['CARAVAN']]];
+ const categories=[['🗺 Локации',['LEVEL1','LEVEL2','LEVEL3','LEVEL4','LEVEL5','LEVEL6','METEOR','SANDBOX','VILLAGE']],['🐾 Животные',['SPAWNCAT','DOG','FRIEND','SPIDERS','BEES','MOSQUITOES','BUTTERFLIES']],['👻 Страшилки',['ZOMBIE','SCREAMER','BRUTE']],['🧰 Предметы и припасы',['HOME','SUPPLIES','BOMB','LIGHT','HEAL','CLEAR']],['✨ Погода и превращения',['TORNADO','BOAR','CAT','TIMUR']],['🎭 Шутки',['CARAVAN']]];
  const host=runtime.$('cheatButtons');host.className='cheatGroups';
  const labels={CARAVAN:'🛞 Грабить караваны',BEES:'🐝 Пчёлы',MOSQUITOES:'🦟 Комарики',BUTTERFLIES:'🦋 Бабочки',ZOMBIE:'🧟 Зомби',SCREAMER:'👻 Скример',BRUTE:'👹 Громила',SANDBOX:'✨ Остров',SPAWNCAT:'🐈 Котик',DOG:'🐕 Собака',FRIEND:'🐗 Друг',SPIDERS:'🕷 Пауки',HOME:'🏠 Домик',SUPPLIES:'🎒 Припасы',BOMB:'💣 Бомба',LIGHT:'🔦 Фонарик',HEAL:'💚 Здоровье',CLEAR:'🧹 Очистить всё',TORNADO:'🌪 Торнадо · 15 с',BOAR:'🐗 Кабанчик',CAT:'🐱 Кот',TIMUR:'🧍 Тимур'};
  for(const button of host.querySelectorAll('[data-cheat]'))if(labels[button.dataset.cheat]){button.title=button.textContent;button.textContent=labels[button.dataset.cheat]}
 
  for(const [title,values]of categories){const group=document.createElement('details'),summary=document.createElement('summary'),grid=document.createElement('div');group.className='cheatGroup';group.open=true;summary.textContent=title;grid.className='cheatGroupGrid';group.append(summary,grid);for(const value of values){const button=host.querySelector('[data-cheat="'+value+'"]');if(button)grid.append(button.closest('.cheatPair')||button)}host.append(group)}
  runtime.$("versionSecret").textContent=runtime.GAME_VERSION;
+ runtime.$('freeTools').onclick=()=>openSecretMenu();
+ runtime.$('freeMaps').onclick=()=>{if(openSecretMenu())runtime.$('cheatButtons').scrollIntoView({block:'start'})};
  runtime.$("versionSecret").onclick=()=>{if(runtime.paused&&secretEntry.tap(performance.now()))openSecretMenu()};
  runtime.$("secretBack").onclick=()=>closeSecretMenu();
  runtime.$("secretResume").onclick=()=>{closeSecretMenu(false);runtime.setPause(false);runtime.requestDesktopMouseLock()};
- craftUnlocked=false;homeUnlocked=false;sandboxMode=false;sandboxVisual=null;creativeNight=false}}
+ craftUnlocked=false;homeUnlocked=false;sandboxMode=false;sandboxVisual=null;creativeNight=false;syncFreePlayMenu(runtime)}}
 }

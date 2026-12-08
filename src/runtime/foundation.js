@@ -1,4 +1,5 @@
-import { CampaignProgress } from "../campaign-progress.js?v=222";
+import {inFreeVillage} from './free-play.js?v=234';
+import { CampaignProgress } from "../campaign-progress.js?v=234";
 import { DismountLatch } from "../mount-transition.js?v=222";
 import { installMenuViewport } from "../menu-viewport.js?v=222";
 import { FirstPersonFood } from "../first-person-food.js?v=222";
@@ -11,9 +12,9 @@ export function createModule(runtime){
 
 function unlockedSeasons(){return attemptProgress.failed>=60?['summer','autumn','winter','spring']:attemptProgress.failed>=40?['summer','autumn','winter']:attemptProgress.failed>=20?['summer','autumn']:['summer']}
 
-function syncSeasonChoices(){for(const id of ['introSeason','pauseSeason']){const select=document.getElementById(id);if(!select)continue;select.parentElement.hidden=unlockedSeasons().length<2;select.replaceChildren(...unlockedSeasons().map(value=>{const option=document.createElement('option');option.value=value;option.textContent={summer:'☀️ Лето',autumn:'🍂 Осень',winter:'❄️ Зима',spring:'🌸 Весна'}[value];return option}));select.value=currentSeason}}
+function syncSeasonChoices(){for(const id of ['introSeason','pauseSeason']){const select=document.getElementById(id);if(!select)continue;select.parentElement.hidden=unlockedSeasons().length<2||id==='pauseSeason'&&inFreeVillage(runtime);select.replaceChildren(...unlockedSeasons().map(value=>{const option=document.createElement('option');option.value=value;option.textContent={summer:'☀️ Лето',autumn:'🍂 Осень',winter:'❄️ Зима',spring:'🌸 Весна'}[value];return option}));select.value=currentSeason}}
 
-function chooseSeason(event){if(runtime.sandboxMode){syncSeasonChoices();return}const value=event.target.value;if(!unlockedSeasons().includes(value))return;chosenSeason=value;currentSeason=value;try{localStorage.setItem('kabanchiki3d_chosen_season',value)}catch{}if(started){runtime.clearWorldFires();scene.background.set([0xeac096,0xe9a67f,0xd99580,0x707686,0x34385e,0x080611][runtime.level-1]);scene.fog.color.copy(scene.background);scene.fog.near=runtime.level===1?32:runtime.level===4?18:runtime.level>=5?9:28;scene.fog.far=runtime.level===1?88:runtime.level===4?62:runtime.level>=5?38:78;runtime.sun.intensity=[2.8,2.35,1.95,1.05,.28,.015][runtime.level-1];runtime.hemi.intensity=[1.65,1.75,1.38,1.0,.75,.075][runtime.level-1];runtime.applySeason();const pos=runtime.surfaceGeometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setZ(i,runtime.groundSurfaceHeightAt(pos.getX(i),-pos.getY(i)));pos.needsUpdate=true;runtime.surfaceGeometry.computeVertexNormals();runtime.hud()}else syncSeasonChoices()}
+function chooseSeason(event){if(runtime.sandboxMode||inFreeVillage(runtime)){syncSeasonChoices();return}const value=event.target.value;if(!unlockedSeasons().includes(value))return;chosenSeason=value;currentSeason=value;try{localStorage.setItem('kabanchiki3d_chosen_season',value)}catch{}if(started){runtime.clearWorldFires();scene.background.set([0xeac096,0xe9a67f,0xd99580,0x707686,0x34385e,0x080611][runtime.level-1]);scene.fog.color.copy(scene.background);scene.fog.near=runtime.level===1?32:runtime.level===4?18:runtime.level>=5?9:28;scene.fog.far=runtime.level===1?88:runtime.level===4?62:runtime.level>=5?38:78;runtime.sun.intensity=[2.8,2.35,1.95,1.05,.28,.015][runtime.level-1];runtime.hemi.intensity=[1.65,1.75,1.38,1.0,.75,.075][runtime.level-1];runtime.applySeason();const pos=runtime.surfaceGeometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setZ(i,runtime.groundSurfaceHeightAt(pos.getX(i),-pos.getY(i)));pos.needsUpdate=true;runtime.surfaceGeometry.computeVertexNormals();runtime.hud()}else syncSeasonChoices()}
  return {
   bindings:{
 "__loadFinished":{get:()=>__loadFinished,set:value=>{__loadFinished=value}},
@@ -60,7 +61,7 @@ window.__gameLoadProgress?.(84);
 
 /* init:let */ __loadFinished = false;
 
-/* init:const */ GAME_VERSION = 'v233';
+/* init:const */ GAME_VERSION = 'v234';
 
 /* init:const */ campaignProgress = new CampaignProgress(window.localStorage);
 

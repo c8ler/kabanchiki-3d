@@ -1,3 +1,4 @@
+import {clearFreePlay, freePlay, VILLAGE_LEVEL} from './free-play.js?v=234';
 import {bonusArena} from './boss-encounter.js?v=232';
 
 
@@ -15,9 +16,9 @@ function resetNewRun(resetHome=true,keepCheats=false){if(!keepCheats)runtime.res
  for(const shot of runtime.shots)runtime.scene.remove(shot.g);runtime.shots.length=0;runtime.throwCooldown=0;runtime.hurricaneCarry=0;runtime.underwaterTime=0;runtime.underwaterDamageCd=0;runtime.weatherBaseSky=null;
 }
 
-function startCampaignLevel(){const testing=runtime.__autoTest||runtime.__autoParams.get('openingtest')==='1',initial=testing?1:runtime.campaignProgress.firstLevel;runtime.loadLevel(initial);if(initial===1&&!testing)runtime.campaignProgress.enteredTutorial();if(initial===2){runtime.familyFound=1;runtime.statsData.family=1;}runtime.hud();runtime.startMusic();runtime.notice(initial===1?'👩 Мама впереди. Иди по дорожке!':'🌊 Новое приключение начинается у озера.');}
+function startCampaignLevel(){clearFreePlay(runtime);const testing=runtime.__autoTest||runtime.__autoParams.get('openingtest')==='1',initial=testing?1:runtime.campaignProgress.firstLevel;runtime.loadLevel(initial);if(initial===1&&!testing)runtime.campaignProgress.enteredTutorial();if(initial===2){runtime.familyFound=1;runtime.statsData.family=1;}runtime.hud();runtime.startMusic();runtime.notice(initial===1?'👩 Мама впереди. Иди по дорожке!':'🌊 Новое приключение начинается у озера.');}
 
-function restartGame(){const retryArena=!!bonusArena(runtime);if(!retryArena)runtime.resetCheatMode();
+function restartGame(){const retryArena=!!bonusArena(runtime);if(freePlay(runtime)&&!retryArena){runtime.endShown=runtime.win=runtime.deathSceneActive=runtime.deathSceneFinished=false;runtime.life=runtime.diffCfg().playerHP;runtime.food=runtime.foodCapacity();runtime.$('endScreen').style.display='none';runtime.loadLevel(runtime.level||VILLAGE_LEVEL);runtime.setPause(false);return}if(!retryArena)runtime.resetCheatMode();
  const retry=retryArena||runtime.endShown&&!runtime.win,restartLevel=retry?(runtime.level===1&&runtime.campaignProgress.tutorialSeen?2:runtime.level):runtime.campaignProgress.firstLevel,elapsed=retry?runtime.totalTime:0,previousFamily=retry?Math.max(runtime.level===1&&runtime.campaignProgress.tutorialSeen?1:0,runtime.familyFound-runtime.levelFamilyDone):(runtime.campaignProgress.firstLevel===2?1:0);
  if(!runtime.mobile)runtime.requestDesktopMouseLock();runtime.stopMusic();runtime.stopCinematicMusic();runtime.cineClear();runtime.cinematicRunning=false;runtime.cinematicFinish=null;
  runtime.$('cinematic').style.display='none';runtime.$('endScreen').style.display='none';runtime.$('pauseMenu').style.display='none';runtime.$('familyPopup').style.display='none';runtime.$('statsScreen').style.display='none';
