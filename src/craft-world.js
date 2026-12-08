@@ -10,14 +10,51 @@ export class CraftWorld{
  stopPetPlay(){if(this.petPair){this.petPair.cat.petPlan=null;this.petPair.cat.petChaseTarget=null;this.petPair.dog.dog.petPlan=null}this.petPair=null;this.petPreparedAt=-1;this.rivalry.reset()}
  clear(){this.onClear?.();this.stopPetPlay();for(const item of [...this.items])this.remove(item);this.stock={};this.selected=''}
  remove(item){this.onRemove?.(item);if(this.petPair&&(this.petPair.dog===item||this.petPair.cat===item.catActor))this.stopPetPlay();item.g.removeFromParent();item.g.traverse(mesh=>{if(mesh.isMesh&&!mesh.userData.sharedCraftGeometry)mesh.geometry.dispose()});const i=this.items.indexOf(item);if(i>=0)this.items.splice(i,1);this.epoch++}
- create(kind,x,y,z,level,rotation=0,preview=false,villageFixture=false){if(!preview&&!villageFixture&&['cat','dog','human','worm','snail'].includes(kind)&&this.canCreateCreature&&!this.canCreateCreature(kind,level))return null;if(!preview&&!villageFixture&&(kind==='cat'||kind==='dog')&&this.items.filter(i=>(i.kind==='cat'||i.kind==='dog')&&!i.villageFixture).length>=2)return null;let g=new T.Group();const m=this.materials,solids=[],supports=[];let living=false,light=null,doorRig=null,fridge=null,stoveGlow=null;
+ create(kind,x,y,z,level,rotation=0,preview=false,villageFixture=false,design={}){if(!preview&&!villageFixture&&['cat','dog','human','worm','snail'].includes(kind)&&this.canCreateCreature&&!this.canCreateCreature(kind,level))return null;if(!preview&&!villageFixture&&(kind==='cat'||kind==='dog')&&this.items.filter(i=>(i.kind==='cat'||i.kind==='dog')&&!i.villageFixture).length>=2)return null;let g=new T.Group();const m=this.materials,solids=[],supports=[];let living=false,light=null,doorRig=null,fridge=null,wardrobe=null,stoveGlow=null;
  const box=(material,bx,by,bz,w,h,d,solid=true,support=true)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);mesh.position.set(bx,by,bz);mesh.castShadow=false;mesh.receiveShadow=true;g.add(mesh);if(solid)solids.push(mesh);if(support)supports.push(mesh);return mesh};
  const legs=(w,d,h)=>{for(const a of [-1,1])for(const b of [-1,1])box(m.wood,a*w*.4,h/2,b*d*.4,.1,h,.1)};
- if(kind==='cat'||kind==='human'){const actor=this.builders[kind]();if(kind==='cat')g=actor;else g.add(actor);living=true}
+ if(kind==='cat'||kind==='human'){const actor=this.builders[kind](design.role);if(kind==='cat')g=actor;else g.add(actor);living=true}
  else if(kind==='dog'){g=createDog(m);living=true}
  else if(kind==='worm'){for(let i=0;i<7;i++)box(m.pink,Math.sin(i)*.04,.09,(i-3)*.12,.14,.14,.14,false,false);living=true}
  else if(kind==='snail'){box(m.gold,0,.1,0,.25,.15,.6,false,false);const shell=new T.Mesh(new T.SphereGeometry(.24,8,6),m.wood);shell.position.y=.3;g.add(shell);for(const a of [-1,1]){box(m.gold,a*.1,.27,.26,.04,.25,.04,false,false);box(m.black,a*.1,.4,.26,.06,.05,.05,false,false)}living=true}
- else if(kind==='house'){box(m.wood,0,.08,0,4.8,.16,4.8,false);box(m.wood,-1.7,1.4,2.3,1.4,2.6,.2);box(m.wood,1.7,1.4,2.3,1.4,2.6,.2);box(m.wood,0,1.4,-2.3,4.8,2.6,.2);for(const side of [-1,1])box(m.wood,side*2.3,1.4,0,.2,2.6,4.6);box(m.roof,0,2.9,0,5.2,.35,5.2);const hinge=new T.Group();hinge.position.set(-1,.16,2.42);g.add(hinge);const slab=new T.Mesh(new T.BoxGeometry(2,2.3,.12),m.wood);slab.position.set(1,1.15,0);hinge.add(slab);const knob=new T.Mesh(new T.SphereGeometry(.065,6,4),m.gold);knob.position.set(1.72,1.15,.11);hinge.add(knob);doorRig={hinge,slab,closed:true};}
+ else if(kind==='house'){
+  const style={stone:m.stone,cream:m.white,blue:m.shirt,wood:m.wood}[design.style]||m.wood;
+  const wallY=design.upper?2.45:0;
+  box(m.wood,0,.08,0,4.8,.16,4.8,false);
+  box(style,-1.7,1.4,2.3,1.4,2.6,.2);
+  box(style,1.7,1.4,2.3,1.4,2.6,.2);
+  box(style,0,1.4,-2.3,4.8,2.6,.2);
+  for(const side of [-1,1])box(style,side*2.3,1.4,0,.2,2.6,4.6);
+  if(design.upper){
+   box(m.wood,0,2.81,0,4.8,.34,4.8);
+   for(const side of [-1,1]){
+    box(style,0,4.07,side*2.3,4.8,2.2,.2);
+    box(style,side*2.3,4.07,0,.2,2.2,4.6);
+   }
+   for(let i=0;i<8;i++)box(m.wood,1.55,.18+(i+1)*.34,.73-i*.23,1,.16,.29,false,false);
+  }
+  box(m.roof,0,2.9+wallY,0,5.2,.26,5.2);
+  if(villageFixture){
+   const glass=design.style==='blue'?m.gold:m.shirt;
+   for(const floor of design.upper?[0,2.65]:[0])for(const x of [-1.64,1.64]){
+    box(m.wood,x,1.55+floor,2.43,.88,.86,.06,false,false);
+    box(glass,x,1.55+floor,2.48,.69,.67,.04,false,false);
+    box(m.wood,x,1.55+floor,2.51,.055,.67,.025,false,false);
+   }
+   const peak=design.style==='stone'?.62:1.04,roof=new T.Shape();
+   roof.moveTo(-2.59,0);roof.lineTo(0,peak);roof.lineTo(2.59,0);roof.closePath();
+   const gable=new T.Mesh(new T.ExtrudeGeometry(roof,{depth:5.16,bevelEnabled:false}),m.roof);
+   gable.position.set(0,3.015+wallY,-2.58);g.add(gable);
+   if(design.heat){
+    box(m.stone,1.35,3.42+wallY,-1.46,.65,1.42,.61,false,false);
+    box(m.stone,1.35,4.15+wallY,-1.46,.83,.15,.78,false,false);
+   }
+  }
+  const hinge=new T.Group();hinge.position.set(-1,.16,2.42);g.add(hinge);
+  const slab=new T.Mesh(new T.BoxGeometry(2,2.3,.12),m.wood);slab.position.set(1,1.15,0);hinge.add(slab);
+  const knob=new T.Mesh(new T.SphereGeometry(.065,6,4),m.gold);knob.position.set(1.72,1.15,.11);hinge.add(knob);
+  doorRig={hinge,slab,closed:true};
+ }
  else if(kind==='flower'){for(let k=0;k<3;k++){const x=(k-1)*.18,z=k%2*.14,h=.3+k*.055;box(m.leaf,x,h/2,z,.035,h,.035,false,false);box(m.gold,x,h,z,.08,.06,.08,false,false);for(let i=0;i<4;i++){const a=i*Math.PI/2;box(m.pink,x+Math.cos(a)*.09,h,z+Math.sin(a)*.09,.12,.035,.12,false,false)}}}
  else if(kind==='block')box(m.wood,0,.5,0,1,1,1);
  else if(kind==='wall')box(m.wood,0,1.35,0,3,2.7,.25);
@@ -26,8 +63,17 @@ export class CraftWorld{
  else if(kind==='table'){box(m.wood,0,.85,0,1.8,.15,1.2);legs(1.8,1.2,.8)}
  else if(kind==='chair'){box(m.wood,0,.45,0,.7,.12,.7);box(m.wood,0,.85,-.3,.7,.75,.12);legs(.7,.7,.4)}
  else if(kind==='bed'){box(m.wood,0,.28,0,1.6,.4,2.2);box(m.white,0,.55,0,1.5,.2,2.1);box(m.white,0,.72,-.65,1.2,.16,.5)}
- else if(kind==='wardrobe'){box(m.wood,0,1,0,1.5,2,.7);box(m.gold,.15,1,.38,.08,.1,.07,false,false);box(m.gold,-.15,1,.38,.08,.1,.07,false,false)}
- else if(kind==='standingLamp'){box(m.stone,0,.05,0,.5,.1,.5);box(m.wood,0,.9,0,.08,1.7,.08);box(m.gold,0,1.85,0,.6,.35,.6,false,false);light=preview?new T.PointLight(0,0):this.builders.light();light.position.set(0,1.8,0);g.add(light)}
+ else if(kind==='wardrobe'){
+  box(m.wood,0,.99,-.24,1.5,2,.22);
+  for(const side of [-1,1])box(m.wood,side*.69,.99,0,.12,2,.65);
+  for(const y of [.13,1.12,1.93])box(m.wood,0,y,0,1.28,.12,.65);
+  for(const [x,mat] of [[-.36,m.red],[0,m.shirt],[.36,m.leaf]])box(mat,x,.67,.04,.21,.53,.27,false,false);
+  const hinge=new T.Group();hinge.position.set(-.73,0,.33);g.add(hinge);
+  const door=new T.Mesh(new T.BoxGeometry(1.46,1.88,.075),m.wood);door.position.set(.73,1,0);hinge.add(door);
+  const handle=new T.Mesh(new T.BoxGeometry(.07,.20,.09),m.gold);handle.position.set(1.29,1,.063);hinge.add(handle);
+  wardrobe={hinge,open:false};
+ }
+ else if(kind==='standingLamp'){box(m.stone,0,.05,0,.5,.1,.5);box(m.wood,0,.9,0,.08,1.7,.08);box(m.gold,0,1.85,0,.6,.35,.6,false,false);light=preview?new T.PointLight(0,0):this.builders.light();light.position.set(0,1.8,0);if(villageFixture)light.intensity=0;g.add(light)}
  else if(kind==='fridge'){
   box(m.white,0,.99,-.04,1.05,1.98,.93);
   const hinge=new T.Group();hinge.position.set(-.53,0,.46);g.add(hinge);
@@ -38,8 +84,15 @@ export class CraftWorld{
   fridge={hinge,open:false};
  }
  else if(kind==='stove'){box(m.stone,0,.6,0,1.2,1.2,1.2);box(m.black,0,.45,.62,.8,.6,.04,false,false);stoveGlow=box(m.gold,0,.4,.65,.5,.3,.02,false,false);if(villageFixture)stoveGlow.visible=false;box(m.stone,.3,1.8,-.3,.35,1.6,.35);light=preview?new T.PointLight(0,0):this.builders.light();light.position.set(0,.5,1);g.add(light)}
+ else if(kind==='villageTree'){
+  box(m.wood,0,1.4,0,.45,2.8,.45);
+  for(const [x,y,z,scale] of [[0,2.85,0,2.9],[-.66,3.35,.2,2.25],[.5,3.55,-.33,2]])box(y>3?m.leaf2:m.leaf,x,y,z,scale,1.2,scale*.86,false,false);
+ }
+ else if(kind==='reed'){
+  for(let i=0;i<6;i++){const x=Math.sin(i*2.4)*.36,z=Math.cos(i*2.4)*.32,h=.48+(i%3)*.17;box(m.leaf,x,h/2,z,.046,h,.046,false,false);if(i%2===0)box(m.wood,x,h,z,.09,.19,.09,false,false)}
+ }
  else if(kind==='palm'){box(m.wood,0,2,0,.45,4,.45);for(let i=0;i<6;i++){const leaf=box(m.leaf,Math.sin(i*Math.PI/3)*1.2,4,Math.cos(i*Math.PI/3)*1.2,.6,.18,2.7,false,false);leaf.rotation.y=i*Math.PI/3;leaf.rotation.x=.2}}
- g.position.set(x,y,z);g.rotation.y=rotation;this.scene.add(g);g.updateWorldMatrix(true,true);const bounds=solids.map(mesh=>new T.Box3().setFromObject(mesh)),platforms=supports.map(mesh=>new T.Box3().setFromObject(mesh)),item={g,kind,level,living,solids:bounds,supports:platforms,home:{x,y,z},phase:this.items.length*2.4,light,doorRig,fridge,stoveGlow,villageFixture};if(doorRig){doorRig.box=new T.Box3().setFromObject(doorRig.slab);item.solids.push(doorRig.box)}if(kind==='dog')item.dog=new DogCompanion(g,item.home);if(kind==='cat')item.catActor=g.craftedCatActor;
+ g.position.set(x,y,z);g.rotation.y=rotation;this.scene.add(g);g.updateWorldMatrix(true,true);const bounds=solids.map(mesh=>new T.Box3().setFromObject(mesh)),platforms=supports.map(mesh=>new T.Box3().setFromObject(mesh)),item={g,kind,level,living,solids:bounds,supports:platforms,home:{x,y,z},phase:this.items.length*2.4,light,doorRig,fridge,wardrobe,stoveGlow,villageFixture,design};if(doorRig){doorRig.box=new T.Box3().setFromObject(doorRig.slab);item.solids.push(doorRig.box)}if(kind==='dog')item.dog=new DogCompanion(g,item.home);if(kind==='cat')item.catActor=g.craftedCatActor;
  if(!preview){this.items.push(item);this.epoch++}return item;
  }
  visible(level){for(const item of this.items)item.g.visible=item.level===level}
@@ -71,6 +124,11 @@ export class CraftWorld{
      moved=true;break;
     }
     item.moving=moved;
+   }
+   if(item.resident){
+    const person=item.g.children[0]?.children[0];
+    const stride=item.moving?Math.sin(item.age*8+item.phase)*.23:0;
+    for(const [index,sign] of [[0,1],[1,-1]])if(person?.children[index])person.children[index].rotation.x=sign*stride;
    }
    if(item.kind==='worm')for(let i=0;i<item.g.children.length;i++){
     const segment=item.g.children[i],wave=t*6-i*.9;

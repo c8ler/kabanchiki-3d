@@ -1,6 +1,7 @@
+import {inFreeVillage} from './free-play.js?v=235';
 import {CatLife} from "../cat-life.js?v=222";
 import { candidateBoxes, placementHeight, placementProblem } from "../craft-placement.js?v=222";
-import { PROP_FOOTPRINTS } from "../craft-world.js?v=234";
+import { PROP_FOOTPRINTS } from "../craft-world.js?v=235";
 import { RECIPES, craftResult } from "../crafting-rules.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";
 
@@ -151,12 +152,13 @@ function placeCraftItem(){
 
 function syncCraftUI(){
  runtime.$('craftPanel').hidden=!runtime.craftUnlocked;updateBackpackVisual();const stock=runtime.$('craftStock');if(!stock)return;stock.textContent='Обломки: '+runtime.adventureInventory.wood+' · Бомбочки: '+runtime.adventureInventory.bombs+' · Шерсть: '+runtime.adventureInventory.wool+' · Еда: '+runtime.food;
- for(const [kind,recipe] of Object.entries(RECIPES)){const button=runtime.$('craft-'+kind);button.disabled=!craftResult(kind,{...runtime.adventureInventory,food: runtime.food})||kind==='lamp'&&runtime.hasFlashlight||kind==='aid'&&runtime.life>=runtime.diffCfg().playerHP||kind==='backpack'&&runtime.adventureInventory.backpack||kind==='wool'&&!woolAnimalNearby()}
+ for(const [kind,recipe] of Object.entries(RECIPES)){const button=runtime.$('craft-'+kind);button.disabled=kind==='bomb'&&inFreeVillage(runtime)||!craftResult(kind,{...runtime.adventureInventory,food: runtime.food})||kind==='lamp'&&runtime.hasFlashlight||kind==='aid'&&runtime.life>=runtime.diffCfg().playerHP||kind==='backpack'&&runtime.adventureInventory.backpack||kind==='wool'&&!woolAnimalNearby()}
  runtime.$('bombAction').hidden=!runtime.started||runtime.paused||runtime.cinematicRunning||runtime.endShown||runtime.adventureInventory.bombs<=0;runtime.$('dismountAction').hidden=!runtime.started||runtime.paused||runtime.cinematicRunning||runtime.endShown||!runtime.mountedFriend;
  runtime.$('bombAction').textContent='💣 Бросить · '+runtime.adventureInventory.bombs;syncCraftPlacement();
 }
 
 function craftAdventure(kind){
+ if(kind==='bomb'&&inFreeVillage(runtime))return false;
  if(!runtime.craftUnlocked||!runtime.started||runtime.endShown||runtime.cinematicRunning||runtime.life<=0)return false;
  if(kind==='lamp'&&runtime.hasFlashlight||kind==='aid'&&runtime.life>=runtime.diffCfg().playerHP||kind==='backpack'&&runtime.adventureInventory.backpack||kind==='wool'&&!woolAnimalNearby())return false;
  if((kind==='cat'||kind==='dog')&&runtime.craftWorld.petCount()>=2){runtime.$('craftResult').textContent='🐾 Можно иметь только двух читерских котиков и собак вместе.';return false}

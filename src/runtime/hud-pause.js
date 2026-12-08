@@ -1,8 +1,8 @@
-import {startFreePlay, leaveFreePlay, inFreeVillage, changeFreeVillageClimate, useVillageFurniture, syncFreePlayMenu} from './free-play.js?v=234';
+import {startFreePlay, leaveFreePlay, inFreeVillage, changeFreeVillageClimate, useVillageFurniture, syncFreePlayMenu} from './free-play.js?v=235';
 import {bonusArena} from './boss-encounter.js?v=232';
 import { stormClock } from "../tornado-rules.js?v=222";
 import { briefNotice } from "../adventure-hud.js?v=222";
-import { parseCheatCode } from "../cheat-codes.js?v=234";
+import { parseCheatCode } from "../cheat-codes.js?v=235";
 
 // Owns 5 bindings. See docs/architecture.md for startup order.
 export function createModule(runtime){
@@ -33,7 +33,7 @@ function togglePause(){if(runtime.cinematicRunning)return;if(runtime.secretMenuO
 
 runtime.$('startFree').onclick=()=>startFreePlay(runtime);
 runtime.$('endFree').onclick=()=>startFreePlay(runtime);
-runtime.$('freeSeason').onchange=runtime.$('freeWeather').onchange=()=>changeFreeVillageClimate(runtime);
+runtime.$('freeTime').onchange=runtime.$('freeSeason').onchange=runtime.$('freeWeather').onchange=()=>changeFreeVillageClimate(runtime);
 runtime.$('villageUse').onclick=()=>useVillageFurniture(runtime);
 runtime.$('villageExtra').onclick=()=>useVillageFurniture(runtime,true);
 runtime.$('leaveFree').onclick=()=>leaveFreePlay(runtime);
