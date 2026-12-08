@@ -2,7 +2,7 @@
 export function installPauseNavigation(root){
  const pages=new Map([...root.querySelectorAll('[data-pause-page]')].map(e=>[e.dataset.pausePage,e]));
  const history=['root'],title=root.querySelector('#pauseTitle'),back=root.querySelector('#pauseBack');
- const names={root:'Пауза',help:'Помощь',controls:'Управление',settings:'Настройки',journal:'Задачи и события',about:'Об игре'};
+ const names={root:'Пауза',help:'Помощь',controls:'Управление',settings:'Настройки',village:'Настройки деревни',journal:'Задачи и события',about:'Об игре'};
  const current=()=>history.at(-1);
  function fitHeader(){const h=root.querySelector('.pauseHeader')?.getBoundingClientRect?.()?.height;if(h)root.firstElementChild.style?.setProperty('--pause-header',Math.ceil(h+12)+'px')}
  function render(focus=false){fitHeader();for(const [name,node]of pages)node.hidden=name!==current();title.textContent=names[current()];back.hidden=current()==='root';root.firstElementChild.scrollTop=0;if(focus)(pages.get(current()).querySelector('button,select,[tabindex]')||back).focus({preventScroll:true})}

@@ -1,3 +1,5 @@
+import {villageHouses,villageTimes,villageMeals,villageOutfits,villageResidents,villagePond,villagePondRadius} from '../village-content.js?v=235';
+import {removeSceneObject} from '../scene-resources.js?v=231';
 import * as THREE from '../../vendor/three/three.module.min.js';
 
 export const VILLAGE_LEVEL = 8;
@@ -20,7 +22,8 @@ export function syncFreePlayMenu(runtime) {
  button.disabled = !unlocked;
  runtime.$('freeLock').hidden = unlocked;
  runtime.$('endFree').hidden = !unlocked || !runtime.win || !!freePlay(runtime);
- runtime.$('freeVillageSettings').hidden = !inFreeVillage(runtime);
+ runtime.$('villageClimate').hidden = !inFreeVillage(runtime);
+ runtime.$('restart').hidden = !!freePlay(runtime);
  runtime.$('freeTools').hidden = !freePlay(runtime);
  runtime.$('freeMaps').hidden = !freePlay(runtime);
  runtime.$('leaveFree').hidden = !freePlay(runtime);
@@ -30,7 +33,7 @@ export function startFreePlay(runtime, viaCheat = false) {
  if (freePlay(runtime)) return true;
  if ((!viaCheat && !runtime.campaignProgress.completed) || runtime.cinematicRunning) return false;
  if (runtime.dreamVisit?.active) runtime.wakeFromDream();
- sessions.set(runtime,{weather:'clear',season:'summer',rest:null});
+ sessions.set(runtime,{weather:'clear',season:'summer',time:'day',nightCheck:20,rest:null,bombs:0,shirt:runtime.boy.children[2].material,trousers:runtime.boy.children[0].material});
  runtime.resetCheatMode();
  runtime.resetNature();
  runtime.resetMonsters();
@@ -52,9 +55,40 @@ export function startFreePlay(runtime, viaCheat = false) {
  return true;
 }
 
+export function switchFreeRainbow(runtime, enabled) {
+ const session=freePlay(runtime);
+ if(!session)return false;
+ if(session.rainbow){
+  removeSceneObject(runtime.scene,session.rainbow);
+  session.rainbow=null;
+ }
+ if(!enabled)return false;
+ const rainbow=new THREE.Group();
+ const bands=[0xf66b64,0xffa45f,0xffdd70,0x88d884,0x66c9ef,0x8592f1,0xc389ea];
+ for(const [i,color] of bands.entries()){
+  const band=new THREE.Mesh(new THREE.TorusGeometry(9.8-i*.48,.24,7,48,Math.PI),
+    new THREE.MeshBasicMaterial({color,transparent:true,opacity:.75,depthWrite:false,side:THREE.DoubleSide}));
+  rainbow.add(band);
+ }
+ const p=runtime.boy.position;
+ const x=p.x+Math.sin(runtime.yaw)*24,z=p.z+Math.cos(runtime.yaw)*24;
+ rainbow.position.set(x,Math.max(runtime.terrainHeightAt(x,z),p.y)+2.4,z);
+ rainbow.rotation.y=runtime.yaw;
+ session.rainbow=rainbow;
+ runtime.scene.add(rainbow);
+ return true;
+}
+
 export function clearFreePlay(runtime) {
  if (!freePlay(runtime)) return false;
+ const session=freePlay(runtime);
  leaveVillageRest(runtime);
+ closeVillagePanel(runtime);
+ if(session.landscape)removeSceneObject(runtime.scene,session.landscape);
+ switchFreeRainbow(runtime,false);
+ runtime.boy.children[2].material=session.shirt;
+ for(const i of [0,1])runtime.boy.children[i].material=session.trousers;
+ for(const key of runtime.adventureCollected)if(key.startsWith('village-bomb-'))runtime.adventureCollected.delete(key);
  for (const item of [...runtime.craftWorld.items]) if (item.villageFixture || item.level === VILLAGE_LEVEL) runtime.craftWorld.remove(item);
  sessions.delete(runtime);
  syncFreePlayMenu(runtime);
@@ -83,8 +117,6 @@ export function leaveFreePlay(runtime) {
  return true;
 }
 
-const houseSites = [[-18,-16],[-6,-16],[6,-16],[18,-16],[-18,1],[-6,1],[6,1],[18,1],[-18,17],[18,17]];
-
 export function loadFreeVillage(runtime) {
  const session=freePlay(runtime);
  if (!session) return false;
@@ -93,6 +125,7 @@ export function loadFreeVillage(runtime) {
  runtime.leaveSandbox();
  runtime.level=VILLAGE_LEVEL;
  runtime.levelTime=0;
+ session.nightCheck=20;
  runtime.opening=null;
  runtime.locationExit=null;
  runtime.currentSeason=session.season;
@@ -108,45 +141,118 @@ export function loadFreeVillage(runtime) {
   runtime.friend.g.position.set(2,0,20);
   runtime.settleBoarOnGround(runtime.friend);
  }
- if (!runtime.craftWorld.items.some(item=>item.villageFixture)) buildVillage(runtime);
+ if (!session.landscape)buildVillage(runtime,session);
+ session.landscape.visible=true;
  runtime.worldEpoch++;
  runtime.wallCacheEpoch=-1;
  runtime.applySeason();
  runtime.refillCreative();
+ runtime.adventureInventory.bombs=session.bombs;
+ stockVillageFinds(runtime);
  runtime.$('freeSeason').value=session.season;
  runtime.$('freeWeather').value=session.weather;
+ runtime.$('freeTime').value=session.time;
+ runtime.updateWeather(0,performance.now());
  syncFreePlayMenu(runtime);
  runtime.hud();
  runtime.notice('🏘️ Жилая деревня. Зайди в дом и нажми E рядом с мебелью.');
  return true;
 }
 
-function buildVillage(runtime) {
- const place=(kind,x,z,rotation=0,height=0)=>{
+function buildVillage(runtime,session) {
+ const place=(kind,x,z,rotation=0,height=0,design={})=>{
   const y=runtime.terrainHeightAt(x,z)+height;
-  return runtime.craftWorld.create(kind,x,y,z,VILLAGE_LEVEL,rotation,false,true);
+  return runtime.craftWorld.create(kind,x,y,z,VILLAGE_LEVEL,rotation,false,true,design);
  };
- for (const [i,[x,z]] of houseSites.entries()) {
-  place('house',x,z);
-  if (i%2===0) {
-   place('bed',x-1.06,z-.8,0,.16);
-   place('wardrobe',x+1.25,z-1.55,0,.16);
-   place('standingLamp',x+1.62,z+.91,0,.16);
-  } else {
-   place('table',x-1,z-.85,0,.16);
-   place('chair',x-.95,z+.38,Math.PI,.16);
-   if(i%4===1) place('fridge',x+1.29,z-1.24,0,.16);
-   else place('stove',x+1.29,z-1.24,0,.16);
+ for (const [i,design] of villageHouses.entries()) {
+  const {x,z,turn,upper,heat}=design,angle=turn*Math.PI/2;
+  const house=place('house',x,z,angle,0,design);
+  const position=(dx,dz)=>house.g.localToWorld(new THREE.Vector3(dx,0,dz));
+  const inside=(kind,dx,dz,rot=0,floor=.16)=>{
+   const p=position(dx,dz);
+   return runtime.craftWorld.create(kind,p.x,p.y+floor,p.z,VILLAGE_LEVEL,angle+rot,false,true);
+  };
+  if(i%2===0)inside('bed',-.98,-.84);
+  else {
+   inside('table',-1.10,-.97);
+   inside('chair',-1.12,.28,Math.PI);
   }
-  place('flower',x+2.5,z+3.1);
+  if(heat)inside('stove',1.33,-1.47);
+  else inside('fridge',1.32,-1.43);
+  if(upper){
+   inside('bed',-.97,-.83,0,2.98);
+   inside('wardrobe',1.39,-1.54,0,2.98);
+   inside('standingLamp',-.62,1.49,0,2.98);
+  }else{
+   inside('wardrobe',1.48,.65,0);
+   inside('standingLamp',-1.41,1.45,0);
+  }
+  const flower=position(-2.2,3.35);
+  place('flower',flower.x,flower.z);
  }
- for (const [x,z] of [[-12,-9],[12,-9],[-12,8],[12,8],[0,-21]]) place('human',x,z);
- for (const [x,z] of [[-9,6],[9,9]]) place('cat',x,z);
- for (const [x,z] of [[-14,11],[14,12]]) place('dog',x,z);
+ for (const resident of villageResidents) {
+  const actor=place('human',resident.x,resident.z,0,0,{role:resident.role});
+  actor.resident=resident;
+ }
+ for (const [x,z] of [[-2,7],[6,10]]) place('cat',x,z);
+ for (const [x,z] of [[1,6],[9,9]]) place('dog',x,z);
  for (const x of [-4,4]) {
   place('table',x,12);
   place('chair',x,13.2,Math.PI);
   place('flower',x+.6,10.6);
+ }
+ for(const [x,z] of [[-28,-17],[-28,-7],[-24,9],[-27,24],[-15,25],[-12,-32],[-8,-41],[4,-42],[12,-34],[24,-31],[29,-13],[28,0],[28,16],[25,25],[8,27],[-7,26]]){
+  place('villageTree',x,z,(x+z)*.12);
+  place('flower',x+.9,z+.66);
+ }
+ for(let i=0;i<34;i++){
+  const a=i*2.39996,x=Math.sin(a)*(5+i%4*1.6),z=-25+Math.cos(a)*(3+i%5);
+  if(villagePondRadius(x,z)>1.16)place('flower',x,z);
+ }
+ for(let i=0;i<16;i++){
+  const a=i*Math.PI/8,x=Math.cos(a)*villagePond.rx,z=villagePond.z+Math.sin(a)*villagePond.rz;
+  place('reed',x,z,a);
+ }
+ buildVillageLandscape(runtime,session);
+}
+
+function buildVillageLandscape(runtime,session){
+ const g=new THREE.Group(),water=new THREE.Mesh(
+  new THREE.CircleGeometry(1,48).rotateX(-Math.PI/2).scale(villagePond.rx,1,villagePond.rz),
+  new THREE.MeshPhongMaterial({color:0x4ab4a8,shininess:85,transparent:true,opacity:.87})
+ );
+ water.position.set(villagePond.x,villagePond.y+.022,villagePond.z);
+ g.add(water);
+ session.pond=water;
+ const rippleMaterial=new THREE.MeshBasicMaterial({color:0xc2ece4,transparent:true,opacity:.44,depthWrite:false,side:THREE.DoubleSide});
+ const ripples=[];
+ for(const [x,z,r] of [[-3,-31,1.24],[3,-33,1.6],[.6,-29,.72]]){
+  const ring=new THREE.Mesh(new THREE.RingGeometry(r,r+.031,40).rotateX(-Math.PI/2),rippleMaterial);
+  ring.position.set(x,villagePond.y+.029,z);g.add(ring);ripples.push(ring);
+ }
+ session.ripples=ripples;
+ const trails=new THREE.MeshLambertMaterial({color:0xc5a581});
+ for(const [x,z,width,length] of [[0,0,2.8,49],[0,9,47,2],[0,-9,45,2],[-24,0,2,47],[25,0,2,46]]){
+  const geometry=new THREE.PlaneGeometry(width,length,Math.ceil(width*2),Math.ceil(length*2)).rotateX(-Math.PI/2);
+  const positions=geometry.attributes.position;
+  for(let i=0;i<positions.count;i++){
+   const px=positions.getX(i)+x,pz=positions.getZ(i)+z;
+   positions.setXYZ(i,px,runtime.terrainHeightAt(px,pz)+.035,pz);
+  }
+  geometry.computeVertexNormals();
+  g.add(new THREE.Mesh(geometry,trails));
+ }
+ runtime.scene.add(g);
+ session.landscape=g;
+}
+
+function stockVillageFinds(runtime){
+ for(const [i,[x,z]] of [[-25,24],[25,-24],[-11,-34]].entries()){
+  const key='village-bomb-'+i;
+  if(runtime.adventureCollected.has(key))continue;
+  const g=runtime.bombModel(runtime.scene);
+  g.position.set(x,runtime.terrainHeightAt(x,z)+.11,z);
+  runtime.adventurePickups.push({g,kind:'bomb',key});
  }
 }
 
@@ -154,14 +260,19 @@ export function changeFreeVillageClimate(runtime) {
  if (!inFreeVillage(runtime)) return;
  const session=freePlay(runtime);
  const season=runtime.$('freeSeason').value;
- const weather=runtime.$('freeWeather').value;
- if (!seasons.includes(season) || !Object.hasOwn(weatherStages,weather)) return;
+ const weather=runtime.$('freeWeather').value,time=runtime.$('freeTime').value;
+ if (!seasons.includes(season) || !Object.hasOwn(weatherStages,weather)||!Object.hasOwn(villageTimes,time)) return;
  if(session.season!==season){
   session.season=runtime.currentSeason=season;
   runtime.applySeason();
   runtime.refreshBlastSurface();
  }
  session.weather=weather;
+ if(session.time!==time){
+  session.time=time;
+  session.nightCheck=runtime.levelTime+20;
+  if(time!=='night')for(const monster of [...runtime.monsterLife.items])if(monster.villageNight)runtime.monsterLife.remove(monster);
+ }
  runtime.weatherBaseSky=null;
  runtime.weatherStage=weatherStages[weather];
  runtime.puddleRain=0;
@@ -171,17 +282,27 @@ export function changeFreeVillageClimate(runtime) {
 
 export function villageWeather(runtime,dt,now) {
  if(!inFreeVillage(runtime))return null;
- const {weather}=freePlay(runtime);
- const sky={clear:0x9ec9e9,rain:0x788b9e,storm:0x535f78,fog:0xbac4c3,snow:0xb0c3d6};
- runtime.scene.background.set(sky[weather]);
+ const {weather,time,pond,ripples}=freePlay(runtime);
+ const lighting=villageTimes[time];
+ const sky={rain:0x788b9e,storm:0x535f78,fog:0xbac4c3,snow:0xb0c3d6};
+ runtime.scene.background.set(lighting.sky);
+ if(weather!=='clear')runtime.scene.background.lerp(new THREE.Color(sky[weather]),time==='night'?.18:.52);
  runtime.scene.fog.color.copy(runtime.scene.background);
  runtime.scene.fog.near=weather==='fog'?5:23;
  runtime.scene.fog.far=weather==='fog'?31:weather==='storm'?64:110;
- runtime.sun.intensity=weather==='clear'?2.4:weather==='storm'?.55:1.04;
- runtime.hemi.intensity=weather==='clear'?1.65:1.2;
- runtime.sunDisc.visible=runtime.sunHalo.visible=weather==='clear';
- runtime.moon.visible=false;
- runtime.moonLight.intensity=0;
+ runtime.sun.color.set(lighting.tint);
+ runtime.sun.intensity=lighting.sun*(weather==='storm'?.35:weather==='clear'?1:.58);
+ runtime.hemi.intensity=lighting.ambient;
+ runtime.sunDisc.visible=runtime.sunHalo.visible=weather==='clear'&&time!=='night';
+ runtime.moon.visible=time==='night'&&weather!=='storm'&&weather!=='fog';
+ runtime.moonLight.intensity=runtime.moon.visible?.45:0;
+ if(pond){
+  pond.material.color.set(runtime.currentSeason==='winter'?0xb7e6eb:time==='night'?0x2d687e:0x4ab4a8);
+  for(const [i,ring] of ripples.entries()){
+   ring.visible=runtime.currentSeason!=='winter';
+   ring.scale.setScalar(1+Math.sin(now*.0018+i)*.16);
+  }
+ }
  if(weather==='snow'){
   runtime.updateSnow(dt,now);
   return -1;
@@ -192,18 +313,19 @@ export function villageWeather(runtime,dt,now) {
 
 function nearestFurniture(runtime) {
  const p=runtime.boy.position;
- let best=null, nearest=2.15;
+ const eyes=new THREE.Vector3(p.x,p.y+1.12,p.z);
+ let best=null, nearest=2.2;
  for (const item of runtime.craftWorld.items) {
-  if (!item.g.visible || !(item.kind in actionNames || item.kind==='fridge' || item.kind==='stove')) continue;
-  const q=item.g.position;
+  if(!item.g.visible)continue;
+  const stairs=item.kind==='house'&&item.design.upper;
+  if(!stairs&&!item.resident&&!(item.kind in actionNames)&&!['fridge','stove','wardrobe','standingLamp'].includes(item.kind))continue;
+  const upper=stairs&&p.y>item.g.position.y+2;
+  const q=stairs?item.g.localToWorld(new THREE.Vector3(1.32,upper?2.98:.16,.77)):item.g.position;
   const distance=Math.hypot(p.x-q.x,p.z-q.z);
-  if(distance>=nearest || Math.abs(p.y-q.y)>1.65)continue;
-  if(!runtime.clearWallLine(new THREE.Vector3(p.x,p.y+1.2,p.z),new THREE.Vector3(q.x,q.y+1.2,q.z))) {
-   // The cabinet itself can block a line through its centre. Check its front.
-   const front=item.g.localToWorld(new THREE.Vector3(0,1.2,item.kind==='fridge'?.64:.68));
-   if(!runtime.clearWallLine(new THREE.Vector3(p.x,p.y+1.2,p.z),front))continue;
-  }
-  best=item;
+  if(distance>=nearest||Math.abs(p.y-q.y)>1.16)continue;
+  const front=stairs?q.clone().add(new THREE.Vector3(0,1.12,0)):item.g.localToWorld(new THREE.Vector3(0,1.12,item.resident?0:.72));
+  if(!runtime.clearWallLine(eyes,front))continue;
+  best={item,stairs,upper};
   nearest=distance;
  }
  return best;
@@ -212,14 +334,19 @@ function nearestFurniture(runtime) {
 export function leaveVillageRest(runtime) {
  const session=freePlay(runtime);
  if(!session?.rest)return false;
- const {position,rotation,scale,py,legs}=session.rest;
+ const {position,rotation,scale,py,legs,shins}=session.rest;
  session.rest=null;
  runtime.boy.position.copy(position);
  runtime.boy.rotation.copy(rotation);
  runtime.boy.scale.copy(scale);
  runtime.py=py;
  runtime.vy=0;
- for(const [i,angle,position] of legs){runtime.boy.children[i].rotation.x=angle;runtime.boy.children[i].position.copy(position)}
+ for(const [leg,angle,position,scale] of legs){
+  leg.rotation.x=angle;
+  leg.position.copy(position);
+  leg.scale.copy(scale);
+ }
+ for(const shin of shins)shin.removeFromParent();
  return true;
 }
 
@@ -228,43 +355,115 @@ function restOnFurniture(runtime,item) {
   runtime.notice('Чтобы пользоваться мебелью, вернись в облик Тимура и спешись.');
   return true;
  }
- const boy=runtime.boy;
- const sleeping=item.kind==='bed';
- const legs=[0,1].map(i=>[i,boy.children[i].rotation.x,boy.children[i].position.clone()]);
- freePlay(runtime).rest={position:boy.position.clone(),rotation:boy.rotation.clone(),scale:boy.scale.clone(),py:runtime.py,legs,sleeping,elapsed:0};
+ const boy=runtime.boy,sleeping=item.kind==='bed';
+ const legs=[0,1].map(i=>{const leg=boy.children[i];return [leg,leg.rotation.x,leg.position.clone(),leg.scale.clone()]});
+ const rest={position:boy.position.clone(),rotation:boy.rotation.clone(),scale:boy.scale.clone(),py:runtime.py,legs,shins:[],sleeping,elapsed:0};
+ freePlay(runtime).rest=rest;
  runtime.clearInput();
- const centre=item.g.position;
- boy.position.set(centre.x,centre.y+(sleeping?.96:.04),centre.z+(sleeping?1.06:0));
+ const pose=item.g.localToWorld(new THREE.Vector3(0,sleeping?.96:-.18,sleeping?1.06:0));
+ boy.position.copy(pose);
  if(sleeping)boy.scale.multiplyScalar(.84);
  boy.rotation.set(sleeping?-Math.PI/2:0,item.g.rotation.y,0,'YXZ');
- for(const [i] of legs){
-  boy.children[i].rotation.x=sleeping?0:-Math.PI/2;
-  if(!sleeping)boy.children[i].position.set(i?.18:-.18,.48,.30);
+ for(const [leg] of legs){
+  leg.rotation.x=sleeping?0:Math.PI/2;
+  if(sleeping)continue;
+  leg.position.set(leg.position.x,.85,.23);
+  leg.scale.y*=.54;
+  rest.shins.push(runtime.block(boy,leg.material,leg.position.x,.54,.43,.34,.52,.33));
  }
- runtime.notice(sleeping?'💤 Тимур лёг спать. Движение или кнопка «Проснуться» разбудит его.':'Тимур сел. Можно встать кнопкой или начать двигаться.');
+ runtime.notice(sleeping?'💤 Тимур лёг спать. Движение или кнопка «Проснуться» разбудит его.':'Тимур сел. Двигайся или нажми «Встать».');
  return true;
 }
 
-function eat(runtime,source) {
- runtime.food=runtime.foodCapacity();
- runtime.life=runtime.diffCfg().playerHP;
- runtime.sound(520,.15,'sine');
- runtime.notice(source==='table'?'🍽️ Тимур поел за столом.':'🍎 Тимур перекусил из холодильника.');
- runtime.hud();
+export function closeVillagePanel(runtime){
+ const panel=runtime.$('villageDialog');
+ if(panel.open)panel.close();
+}
+
+function showVillagePanel(runtime,title,choices){
+ const panel=runtime.$('villageDialog'),list=runtime.$('villageChoices'),copy=runtime.$('villageDialogText');
+ runtime.clearInput();
+ runtime.$('villageDialogTitle').textContent=title;
+ copy.textContent='';
+ list.replaceChildren(...choices.map(([label,action])=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=label;
+  button.onclick=()=>action(copy,panel);
+  return button;
+ }));
+ if(!panel.open){
+  panel.showModal();
+  (document.exitPointerLock||document.webkitExitPointerLock)?.call(document);
+ }
+ return true;
+}
+
+export function leaveVillage(runtime){
+ const session=freePlay(runtime);
+ if(!session)return;
+ leaveVillageRest(runtime);
+ closeVillagePanel(runtime);
+ if(!inFreeVillage(runtime))return;
+ session.bombs=runtime.adventureInventory.bombs;
+ if(session.landscape)session.landscape.visible=false;
+}
+
+function mealMenu(runtime,source) {
+ return showVillagePanel(runtime,source==='table'?'Что заказать к столу?':'Что взять из холодильника?',villageMeals.map(meal=>[
+  meal.name,(_,panel)=>{
+   runtime.food=Math.min(runtime.foodCapacity(),runtime.food+meal.food);
+   runtime.life=Math.min(runtime.diffCfg().playerHP,runtime.life+meal.life);
+   runtime.sound(520,.15,'sine');
+   panel.close();
+   runtime.notice('🍽️ Тимур выбрал '+meal.name.toLowerCase()+'.');
+   runtime.hud();
+  }
+ ]));
+}
+
+function outfitMenu(runtime) {
+ return showVillagePanel(runtime,'Выбрать одежду',villageOutfits.map(([,label,shirt,trousers])=>[
+  label,(copy)=>{
+   runtime.boy.children[2].material=runtime.mats[shirt];
+   for(const i of [0,1])runtime.boy.children[i].material=runtime.mats[trousers];
+   copy.textContent='Тимур переоделся.';
+  }
+ ]));
 }
 
 export function useVillageFurniture(runtime, secondary=false) {
- if(!inFreeVillage(runtime)||runtime.paused||runtime.cinematicRunning||runtime.endShown)return false;
+ if(!inFreeVillage(runtime)||runtime.paused||runtime.cinematicRunning||runtime.endShown||runtime.$('villageDialog').open)return false;
  if(freePlay(runtime).rest)return leaveVillageRest(runtime);
- const item=nearestFurniture(runtime);
- if(!item)return false;
+ const target=nearestFurniture(runtime);
+ if(!target)return false;
+ const {item,stairs,upper}=target;
+ if(stairs){
+  if(runtime.mountedFriend||runtime.catFormTime>0||runtime.boarFormTime>0){runtime.notice('По лестнице можно подняться пешком в облике Тимура.');return true}
+  const p=item.g.localToWorld(new THREE.Vector3(1.31,upper?.16:2.98,.8));
+  runtime.boy.position.copy(p);
+  runtime.py=p.y-runtime.terrainHeightAt(p.x,p.z);
+  runtime.vy=0;
+  runtime.notice(upper?'Тимур спустился на первый этаж.':'Тимур поднялся на второй этаж.');
+  return true;
+ }
+ if(item.resident){
+  const {name,topics}=item.resident,p=runtime.boy.position,q=item.g.position;
+  item.g.rotation.y=Math.atan2(p.x-q.x,p.z-q.z);
+  return showVillagePanel(runtime,name,topics.map(([question,answer])=>[question,copy=>{copy.textContent=answer}]));
+ }
  if(item.kind==='chair'||item.kind==='bed')return restOnFurniture(runtime,item);
- if(item.kind==='table'){eat(runtime,item.kind);return true;}
- if(item.kind==='fridge'){
-  if(item.fridge.open&&!secondary){eat(runtime,item.kind);return true;}
-  item.fridge.open=!item.fridge.open;
-  item.fridge.hinge.rotation.y=item.fridge.open?Math.PI*.61:0;
-  runtime.notice(item.fridge.open?'Холодильник открыт. Можно перекусить.':'Холодильник закрыт.');
+ if(item.kind==='table')return mealMenu(runtime,'table');
+ if(item.kind==='standingLamp'){
+  item.light.intensity=item.light.intensity>0?0:9;
+  return true;
+ }
+ if(item.kind==='fridge'||item.kind==='wardrobe'){
+  const fixture=item.kind==='fridge'?item.fridge:item.wardrobe;
+  if(fixture.open&&!secondary)return item.kind==='fridge'?mealMenu(runtime,'fridge'):outfitMenu(runtime);
+  fixture.open=!fixture.open;
+  // With the hinge on the left, a negative turn swings the door toward Timur.
+  fixture.hinge.rotation.y=fixture.open?-Math.PI*.43:0;
   return true;
  }
  if(secondary){
@@ -281,8 +480,26 @@ export function useVillageFurniture(runtime, secondary=false) {
  return true;
 }
 
+function updateVillageNight(runtime,session){
+ if(session.time!=='night'||runtime.levelTime<session.nightCheck)return;
+ session.nightCheck=runtime.levelTime+20;
+ if(runtime.rand(0,1)>=.12||!runtime.creatureRoom()||runtime.monsterLife.items.filter(m=>m.villageNight).length>=2)return;
+ const p=runtime.boy.position;
+ const sites=[[-29,10],[28,17],[-12,-26],[12,-25],[9,27],[-15,26]];
+ const candidates=sites.filter(([x,z])=>{
+  const d=Math.hypot(x-p.x,z-p.z);
+  return d>9&&d<32&&!runtime.craftWorld.blocked(x,z,runtime.terrainHeightAt(x,z),.9,2.4);
+ });
+ if(!candidates.length)return;
+ const [x,z]=candidates[Math.floor(runtime.rand(0,candidates.length))];
+ const kind=runtime.rand(0,1)<.64?'screamer':'zombie';
+ const monster=runtime.monsterLife.spawn(kind,x,runtime.terrainHeightAt(x,z),z,VILLAGE_LEVEL);
+ if(monster)monster.villageNight=true;
+}
+
 export function updateVillageFurniture(runtime,dt) {
  if(!inFreeVillage(runtime))return false;
+ if(runtime.$('villageDialog').open)return true;
  for(const item of runtime.craftWorld.items){
   if(item.kind!=='stove'||!item.g.visible)continue;
   if(item.stoveOn)item.fuel=Math.max(0,item.fuel-dt);
@@ -291,6 +508,7 @@ export function updateVillageFurniture(runtime,dt) {
   item.stoveGlow.visible=!!item.stoveOn;
  }
  const session=freePlay(runtime);
+ updateVillageNight(runtime,session);
  if(!session.rest)return false;
  if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(key=>runtime.keys[key])||Math.hypot(runtime.stick.x,runtime.stick.y)>.12||runtime.jump){
   leaveVillageRest(runtime);
@@ -307,14 +525,20 @@ export function updateVillageFurniture(runtime,dt) {
 }
 
 export function updateVillageActions(runtime) {
- const active=inFreeVillage(runtime)&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown&&!runtime.win;
- const button=runtime.$('villageUse'), extra=runtime.$('villageExtra');
+ const active=inFreeVillage(runtime)&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown&&!runtime.win&&!runtime.$('villageDialog').open;
+ const button=runtime.$('villageUse'),extra=runtime.$('villageExtra');
  const rest=active&&freePlay(runtime).rest;
- const item=active&&!rest&&nearestFurniture(runtime);
+ const target=active&&!rest&&nearestFurniture(runtime);
+ const item=target?.item;
  button.hidden=!rest&&!item;
- extra.hidden=!(item?.kind==='stove'||item?.kind==='fridge'&&item.fridge.open);
+ extra.hidden=!(item?.kind==='stove'||item?.fridge?.open||item?.wardrobe?.open);
  if(rest)button.textContent=rest.sleeping?'Проснуться':'Встать';
  if(!item)return;
- button.textContent=actionNames[item.kind]||(item.kind==='fridge'?(item.fridge.open?'Взять еду':'Открыть холодильник'):(item.stoveOn?'Выключить печку':'Включить печку'));
- if(!extra.hidden)extra.textContent=item.kind==='stove'?'Подложить дрова':'Закрыть холодильник';
+ if(target.stairs)button.textContent=target.upper?'Спуститься на первый этаж':'Подняться на второй этаж';
+ else if(item.resident)button.textContent='Поговорить · '+item.resident.name;
+ else if(item.kind==='fridge')button.textContent=item.fridge.open?'Выбрать еду':'Открыть холодильник';
+ else if(item.kind==='wardrobe')button.textContent=item.wardrobe.open?'Переодеться':'Открыть шкаф';
+ else if(item.kind==='standingLamp')button.textContent=item.light.intensity>0?'Выключить лампу':'Включить лампу';
+ else button.textContent=actionNames[item.kind]||(item.stoveOn?'Выключить печку':'Включить печку');
+ if(!extra.hidden)extra.textContent=item.kind==='stove'?'Подложить дрова':item.kind==='wardrobe'?'Закрыть шкаф':'Закрыть холодильник';
 }

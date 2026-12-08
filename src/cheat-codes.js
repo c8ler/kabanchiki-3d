@@ -1,5 +1,6 @@
 export function parseCheatCode(value){
  const code=String(value??'').trim().toLowerCase().replace(/\s+/g,'');
+ if(['rainbow','радуга'].includes(code))return {type:'rainbow'};
  if(['village','town','деревня','городок'].includes(code))return {type:'village'};
  if(['meteor','catboss','метеорит','котбосс'].includes(code))return {type:'meteorArena'};
  if(['sandbox','secret','level7','остров','песочница','секрет'].includes(code))return {type:'sandbox'};

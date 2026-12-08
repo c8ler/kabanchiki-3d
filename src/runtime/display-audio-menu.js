@@ -1,4 +1,4 @@
-import {installPauseNavigation} from '../pause-navigation.js?v=224';
+import {installPauseNavigation} from '../pause-navigation.js?v=235';
 import {fillControls} from '../intro-sequence.js?v=224';
 
 

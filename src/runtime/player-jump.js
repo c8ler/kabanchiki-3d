@@ -1,3 +1,4 @@
+import {villagePondDepth} from '../village-content.js?v=235';
 import {IslandFlight} from "../island-flight.js?v=223";
 import { BOAR_JUMP_SPEED } from "../tornado-rules.js?v=222";
 import { ceilingMotion } from "../player-house-physics.js?v=222";
@@ -67,7 +68,7 @@ function movePlayerVertical(dt){
 
 
 function playerSupportHeightAt(x,z){
- let top=Math.max(runtime.familyFloorAt(x,z),runtime.level===4&&onRiverBridge(x,z)?BRIDGE_DECK_HEIGHT:0);if(runtime.currentSeason==='winter'&&((runtime.level===2&&(lakeDepth(x,z)>0||lakeInletDepthAt(x,z)>0))||(runtime.level===4&&riverDepthAt(x,z)>0)))top=Math.max(top,runtime.level===2?.12:.05);
+ let top=Math.max(runtime.level===8&&runtime.currentSeason==='winter'&&villagePondDepth(x,z)>0?.025:0,runtime.familyFloorAt(x,z),runtime.level===4&&onRiverBridge(x,z)?BRIDGE_DECK_HEIGHT:0);if(runtime.currentSeason==='winter'&&((runtime.level===2&&(lakeDepth(x,z)>0||lakeInletDepthAt(x,z)>0))||(runtime.level===4&&riverDepthAt(x,z)>0)))top=Math.max(top,runtime.level===2?.12:.05);
  // v121: a low branch creates a small physical step while crossing it; it never blocks horizontal motion.
  top=Math.max(top,runtime.branchStepHeightAt(x,z));
  // Rock tops are real platforms: land on them instead of being pushed back to the ground.
