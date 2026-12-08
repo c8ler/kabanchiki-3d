@@ -1,3 +1,4 @@
+import {startFreePlay} from '../runtime/free-play.js?v=234';
 // Test-only mixed-session probes. Never imported during normal startup.
 export function createQaPart(runtime){
  let clock=0;
@@ -19,6 +20,7 @@ export function createQaPart(runtime){
    runtime.closeSecretMenu(false);runtime.$('intro').style.display=runtime.$('pauseMenu').style.display=runtime.$('secretMenu').style.display='none';
    runtime.paused=true;runtime.invuln=999;runtime.life=runtime.diffCfg().playerHP;runtime.food=runtime.foodCapacity();clock=performance.now();
    if(stress){
+    startFreePlay(runtime,true);runtime.loadLevel(level);
     for(const code of ['FRIEND','BEES','MOSQUITOES','BUTTERFLIES','SPIDERS','ZOMBIE','DOG','SPAWNCAT'])runtime.applyCheat(code);
     for(const [kind,x,z]of [['house',12,18],['wall',-6,15],['lamp',13,18],['flower',4,16]])runtime.craftWorld.create(kind,x,runtime.terrainHeightAt(x,z),z,runtime.level);
     runtime.closeSecretMenu(false);runtime.$('secretMenu').style.display='none';

@@ -1,7 +1,10 @@
 export class CampaignProgress{
- constructor(storage){this.storage=storage;let saved={};try{saved=JSON.parse(storage?.getItem('kabanchiki3d_campaign')||'{}')||{}}catch{}this.introSeen=saved.introSeen===true;this.tutorialSeen=saved.tutorialSeen===true}
- save(){try{this.storage?.setItem('kabanchiki3d_campaign',JSON.stringify({introSeen:this.introSeen,tutorialSeen:this.tutorialSeen}))}catch{}}
+ constructor(storage){this.storage=storage;let saved={};try{saved=JSON.parse(storage?.getItem('kabanchiki3d_campaign')||'{}')||{}}catch{}this.introSeen=saved.introSeen===true;this.tutorialSeen=saved.tutorialSeen===true;this.completed=saved.completed===true;
+  if(!this.completed)try{const results=JSON.parse(storage?.getItem('kabanchiki3d_results')||'[]');this.completed=Array.isArray(results)&&results.some(result=>result?.win===true&&result.level===6&&result.family>=4)}catch{}
+ }
+ save(){try{this.storage?.setItem('kabanchiki3d_campaign',JSON.stringify({introSeen:this.introSeen,tutorialSeen:this.tutorialSeen,completed:this.completed}))}catch{}}
  sawIntro(){this.introSeen=true;this.save()}
+ completedStory(){this.completed=true;this.save()}
  enteredTutorial(){this.tutorialSeen=true;this.save()}
  get firstLevel(){return this.tutorialSeen?2:1}
 }

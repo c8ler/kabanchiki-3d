@@ -5,7 +5,7 @@ export function createModule(runtime){
  for(const a of (runtime.caravanActors?.()||[]))add(a,95,()=>runtime.resetCaravan());
  for(const b of [...runtime.foes,...runtime.friends,...runtime.defeatedBoars,...runtime.exitHelpers,runtime.friend])if(b?.g?.parent&&b.g.visible)add(b,100,()=>{});
  if(runtime.catLife.root.visible)for(const c of runtime.catLife.cats)if(c.g.visible)add(c,90,()=>{c.g.visible=false});
- for(const i of runtime.craftWorld.items)if(i.level===runtime.level&&i.living)add(i,70,()=>runtime.craftWorld.remove(i));
+ for(const i of runtime.craftWorld.items)if(i.level===runtime.level&&i.living)add(i,i.villageFixture?92:70,()=>runtime.craftWorld.remove(i));
  for(const s of runtime.spiderLife.spiders)if(s.level===runtime.level)add(s,s.natural?35:65,()=>runtime.spiderLife.remove(s));
  for(const m of runtime.monsterLife.items)if(m.level===runtime.level)add(m,65,()=>runtime.monsterLife.remove(m));
  for(const i of runtime.flyingInsects.items)if(i.level===runtime.level)add(i,i.cheat?65:35,()=>runtime.flyingInsects.remove(i));
