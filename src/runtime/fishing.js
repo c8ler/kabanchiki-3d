@@ -1,4 +1,4 @@
-import {villageTrailContains} from '../village-content.js?v=242';
+import {villageTrailContains} from '../village-content.js?v=244';
 import {findFishingWater,fishingCatchPosition} from '../fishing-rules.js?v=222';
 import { HomeConstruction } from "../home-construction.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";

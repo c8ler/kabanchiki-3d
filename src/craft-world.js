@@ -1,4 +1,4 @@
-import {villageFloorHeight,villageStoveX} from './village-content.js?v=242';
+import {villageFloorHeight,villageStoveX} from './village-content.js?v=244';
 import {PetRivalry} from './pet-rivalry.js?v=222';
 import {createDog,DogCompanion} from './companion-dog.js?v=241';
 import * as T from '../vendor/three/three.module.min.js';
@@ -71,7 +71,7 @@ export class CraftWorld{
     }
    }
   }
-  const roofY=floors===1?2.9:villageFloorHeight(floors-1)+2.71;
+  const roofY=floors===1?2.81:villageFloorHeight(floors-1)+2.71;
   box(m.roof,0,roofY,0,width+.4,.26,depth+.4);
   if(villageFixture){
    const peak=design.style==='stone'?.76:1.04,roof=new T.Shape(),edge=width/2+.19;

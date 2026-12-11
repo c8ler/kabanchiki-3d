@@ -12,6 +12,11 @@ export const villageHouses = [
  {x:0,z:-19,turn:0,style:'stone',upper:true,floors:3,width:7.8,depth:6.4,heat:true}
 ];
 
+export const villageTreeSites = [
+ [-29,-17],[-28,-7],[-28,9],[-27,24],[-15,25],[-12,-32],[-8,-41],[4,-42],
+ [12,-34],[24,-31],[32,-13],[31,0],[31,16],[26,27],[8,27],[-7,26]
+];
+
 export const villageTimes = {
  dawn:{sky:0xf2bd9a,sun:1.55,ambient:1.23,tint:0xffba87},
  day:{sky:0x9ec9e9,sun:2.4,ambient:1.65,tint:0xfff0d7},

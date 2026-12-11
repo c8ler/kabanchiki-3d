@@ -1,4 +1,4 @@
-import {villageWeather, inFreeVillage} from './free-play.js?v=242';
+import {villageWeather, inFreeVillage} from './free-play.js?v=244';
 import {bonusWeatherStage} from '../boss-phases.js?v=232';
 import {bonusArena} from './boss-encounter.js?v=232';
 import { HOME_SITE } from "../home-construction.js?v=222";

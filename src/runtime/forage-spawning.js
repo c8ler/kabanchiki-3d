@@ -1,4 +1,4 @@
-import {villageTrailContains,villagePondDepth} from '../village-content.js?v=242';
+import {villageTrailContains,villagePondDepth} from '../village-content.js?v=244';
 import { isIntroBlanketArea } from '../cinematic-staging.js?v=222';
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { riverCenterAt, lakeInletDepthAt, lakeRadiusAt } from "../world-surface.js?v=222";
