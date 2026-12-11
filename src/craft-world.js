@@ -25,6 +25,7 @@ export class CraftWorld{
   const front=depth/2-.1,side=width/2-.1;
   const baseFloor=box(m.wood,0,.08,0,width,.16,depth,false);
   baseFloor.userData.solidInterior=villageFixture;
+  baseFloor.userData.villageFloor=villageFixture;
   const pier=(x,y,w)=>{
    if(!villageFixture){box(style,x,y+1.4,front,w,2.6,.2);return;}
    const opening=Math.min(.88,w-.18),trim=(w-opening)/2;
@@ -43,10 +44,19 @@ export class CraftWorld{
     const openingWidth=floors===3?3.04:1.56,openingEdge=deckWidth/2-openingWidth,landingEdge=1.53;
     const main=box(m.wood,-openingWidth/2,floorY-.17,0,deckWidth-openingWidth,.34,deckDepth);
     main.userData.solidInterior=villageFixture;
+    main.userData.villageFloor=villageFixture;
+    // Continue the facade across the recessed floor deck.
+    const wallTop=floor===1?2.7:villageFloorHeight(floor-1)+2.6;
+    const seamHeight=floorY-wallTop,seamY=wallTop+seamHeight/2;
+    for(const direction of [-1,1]){
+     box(style,0,seamY,direction*front,width,seamHeight,.2,true,false);
+     box(style,direction*side,seamY,0,.2,seamHeight,depth-.4,true,false);
+    }
     for(const direction of [-1,1]){
      const depth=deckDepth/2-landingEdge;
      const landing=box(m.wood,openingEdge+openingWidth/2,floorY-.17,direction*(landingEdge+depth/2),openingWidth,.34,depth,false);
      landing.userData.solidInterior=villageFixture;
+     landing.userData.villageFloor=villageFixture;
      steps.push(landing);
     }
     const rail=box(m.wood,openingEdge-.055,floorY+.38,0,.11,.73,2.32,true,false);
@@ -64,9 +74,10 @@ export class CraftWorld{
     const bottom=villageFloorHeight(floor),top=villageFloorHeight(floor+1),count=12;
     const direction=floor%2?-1:1,run=3.12/count;
     for(let i=0;i<count;i++){
-     const y=bottom+(top-bottom)*(i+1)/count,z=direction*(1.56-run*(i+.5));
+     const y=bottom+(top-bottom)*(i+1)/count-(i===count-1?.026:0),z=direction*(1.56-run*(i+.5));
      const step=box(m.wood,side-.73-(floor%2?1.48:0),y-.08,z,1.2,.16,run+.026,false);
      step.userData.solidInterior=villageFixture;
+     step.userData.villageFloor=villageFixture;
      steps.push(step);
     }
    }
