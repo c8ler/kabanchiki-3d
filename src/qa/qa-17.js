@@ -1,4 +1,4 @@
-import {clearFreePlay} from '../runtime/free-play.js?v=241';
+import {clearFreePlay} from '../runtime/free-play.js?v=242';
 import * as THREE from '../../vendor/three/three.module.min.js';
 export function createQaPart(runtime){return{
  v221DreamBed(){clearFreePlay(runtime);runtime.resetCheatMode();this.v220Setup(3);runtime.closeSecretMenu(false);runtime.$('pauseMenu').style.display='none';for(const f of runtime.familyMembers)f.done=true;runtime.levelFamilyDone=runtime.levelFamilyTotal;runtime.familyFound=2;runtime.levelBoarsDone=1;runtime.score=37;runtime.adventureInventory.wood=5;runtime.adventureInventory.wool=2;runtime.adventureInventory.bombs=2;runtime.food=3;if(!runtime.friend){runtime.friend=runtime.makeBoar(0,20,true);runtime.friendHP=3}const bed=runtime.insideBed.getWorldPosition(new THREE.Vector3());runtime.boy.position.set(bed.x-1.4,runtime.familyFloorAt(bed.x-1.4,bed.z),bed.z);runtime.py=.16;runtime.vy=0;runtime.paused=false;runtime.updateBedDream(0);return this.v221DreamInspect()},

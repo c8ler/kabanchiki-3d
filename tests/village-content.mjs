@@ -29,6 +29,18 @@ test('village hills leave a flat footprint and a walkable doorstep at each house
   assert.equal(doorstep,villageElevation(house.x,house.z));
  }
  assert.deepEqual([0,1,2].map(villageFloorHeight),[.16,2.98,5.8]);
- assert.equal(villageTrailContains(12,9),true);
- assert.equal(villageTrailContains(12,12),false);
+ assert.equal(villageTrailContains(12,10.5),true);
+ assert.equal(villageTrailContains(12,13),false);
+});
+
+test('the curved village paths are connected including both routes to the pond',async()=>{
+ const {villageTrailContains}=await import('../src/village-content.js');
+ const key=(x,z)=>x+','+z,seen=new Set(),pending=[[0,18]];
+ for(let i=0;i<pending.length;i++){
+  const [x,z]=pending[i],id=key(x,z);
+  if(seen.has(id)||!villageTrailContains(x*.5,z*.5))continue;
+  seen.add(id);
+  pending.push([x+1,z],[x-1,z],[x,z+1],[x,z-1]);
+ }
+ for(const [x,z] of [[-48,46],[50,46],[-10,-52],[9,-52],[0,-26]])assert.ok(seen.has(key(x,z)),key(x,z));
 });

@@ -1,4 +1,4 @@
-import {startFreePlay} from '../runtime/free-play.js?v=241';
+import {startFreePlay} from '../runtime/free-play.js?v=242';
 import * as T from '../../vendor/three/three.module.min.js';
 export function createQaPart(runtime){
  const snap=()=>({...runtime.caravanSnapshot(),food:runtime.food,life:runtime.life,wood:runtime.adventureInventory.wood,wool:runtime.adventureInventory.wool,budget:runtime.enforceCreatureLimit(true).total});

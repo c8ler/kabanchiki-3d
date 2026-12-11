@@ -1,4 +1,4 @@
-import {clearFreePlay, startFreePlay} from '../runtime/free-play.js?v=241';
+import {clearFreePlay, startFreePlay} from '../runtime/free-play.js?v=242';
 import * as T from '../../vendor/three/three.module.min.js';
 export function createQaPart(runtime){return{
  v222Setup(n=3){clearFreePlay(runtime);this.v212Setup(n===7?3:n);runtime.resetSpiders();if(n===7)runtime.enterSandbox();runtime.paused=true;runtime.boy.position.set(0,0,12);runtime.py=runtime.vy=0;runtime.enforceCreatureLimit();return this.v222Inspect()},

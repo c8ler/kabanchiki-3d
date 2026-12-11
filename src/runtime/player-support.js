@@ -22,7 +22,9 @@ if(runtime.caravanObstacle(x,z,(runtime.mountedFriend?.8:runtime.PLAYER_RADIUS)+
    :runtime.py+runtime.terrainHeightAt(runtime.boy.position.x,runtime.boy.position.z);
   if(feet<BRIDGE_RAIL_TOP)return true;
  }
- if(runtime.craftWorld.blocked(x,z,runtime.terrainHeightAt(x,z)+runtime.py,rr,playerPhysicalHeight()))return true;if(runtime.catLife.blocks(x,z,runtime.py,rr))return true;if(runtime.circleHitsTreeGeometry(x,z,rr))return true;
+ const feet=runtime.terrainHeightAt(x,z)+runtime.py;
+ const step=runtime.level===8&&!runtime.mountedFriend&&runtime.vy<=.12?runtime.craftWorld.stairSupport(x,z,feet):-Infinity;
+ if(runtime.craftWorld.blocked(x,z,Math.max(feet,step),rr,playerPhysicalHeight()))return true;if(runtime.catLife.blocks(x,z,runtime.py,rr))return true;if(runtime.circleHitsTreeGeometry(x,z,rr))return true;
  if((runtime.mountedFriend||runtime.boarFormTime>0)&&(runtime.boarTreeContacts(runtime.playerBoarBody(),x,z).length||runtime.boarWallContacts(runtime.playerBoarBody(),x,z).length||!runtime.boarLakeStepAllowed(runtime.playerBoarBody(),x,z)))return true;
  if(runtime.mountainBlockedAt(x,z,runtime.mountedFriend?runtime.MOUNTED_ROCK_RADIUS:rr))return true;
  if(runtime.logObstacles.some(o=>runtime.logFootprintHit(o,x,z,rr,true)))return true;

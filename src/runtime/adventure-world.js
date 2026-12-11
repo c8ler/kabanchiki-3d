@@ -1,5 +1,5 @@
 import {removeSceneObject} from '../scene-resources.js?v=231';
-import { CraftWorld } from "../craft-world.js?v=241";
+import { CraftWorld } from "../craft-world.js?v=242";
 import { capturedByTornado, TORNADO_REACH, tornadoInfluence } from "../tornado-rules.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { riverCenterAt, lakeInletCenterAt } from "../world-surface.js?v=222";

@@ -1,4 +1,4 @@
-import {villagePond, villagePondRadius, villagePondDepth, villageElevation} from '../village-content.js?v=241';
+import {villagePond, villagePondRadius, villagePondDepth, villageElevation} from '../village-content.js?v=242';
 import {islandHeight,islandDepth} from '../creative-island.js?v=222';
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { riverCenterAt, riverDepthAt, lakeInletCenterAt, lakeInletDepthAt, rainFillLimit, rainFillRate, WorldSurface, lakeRadiusAt, lakeDepth, roadCenterAt, roadHalfWidthAt } from "../world-surface.js?v=222";

@@ -65,6 +65,8 @@ export function villagePondDepth(x,z) {
  return radius<1?.85*(1-radius**3):0;
 }
 
+export function villageStoveX(house){return house.width?-.77:house.upper?0:1.33}
+
 export function villageFloorHeight(floor){return floor===0?.16:2.98+(floor-1)*2.82}
 
 export function villageElevation(x,z){
@@ -83,7 +85,45 @@ export function villageElevation(x,z){
  return pad+(base-pad)*blend*blend*(3-2*blend);
 }
 
-export const villageTrails = [[0,0,2.8,49],[0,9,47,2],[0,-9,45,2],[-24,0,2,47],[25,0,2,46]];
+const trailRoutes = [
+ [1.35,[[0,25],[1,19],[-.65,14],[0,9],[1.3,4],[-1,-1],[.8,-5],[0,-9],[-.4,-13]]],
+ [1.1,[[-24,9],[-17,10],[-10,7.7],[0,9],[8,9.3],[15,11],[25,9]]],
+ [1.1,[[-24,-9],[-17,-10],[-9,-8],[0,-9],[11,-8.5],[18,-10],[25,-9]]],
+ [1.05,[[-24,23],[-25,15],[-24,9],[-25,0],[-24,-9],[-25,-18],[-20,-24],[-15,-26],[-8,-26],[-5,-26.4]]],
+ [1.05,[[25,23],[26,15],[25,9],[27,1],[25,-9],[27,-19],[16,-26],[8,-25.5],[4.5,-25.8]]]
+];
+
+function curveCoordinate(a,b,c,d,t){
+ return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
+}
+
+const trailSegments=trailRoutes.flatMap(([width,points])=>{
+ const segments=[];
+ for(let i=0;i<points.length-1;i++){
+  const a=points[Math.max(0,i-1)],b=points[i],c=points[i+1],d=points[Math.min(points.length-1,i+2)];
+  const count=Math.ceil(Math.hypot(c[0]-b[0],c[1]-b[1]));
+  let [x,z]=b;
+  for(let n=1;n<=count;n++){
+   const t=n/count,px=curveCoordinate(a[0],b[0],c[0],d[0],t),pz=curveCoordinate(a[1],b[1],c[1],d[1],t);
+   const dx=px-x,dz=pz-z;
+   segments.push({x,z,dx,dz,length2:dx*dx+dz*dz,width});
+   x=px;z=pz;
+  }
+ }
+ return segments;
+});
+
+export function villageTrailDistance(x,z){
+ let distance=3;
+ for(const segment of trailSegments){
+  const px=x-segment.x,pz=z-segment.z;
+  if(Math.abs(px)>6||Math.abs(pz)>6)continue;
+  const t=Math.max(0,Math.min(1,(px*segment.dx+pz*segment.dz)/segment.length2));
+  distance=Math.min(distance,Math.hypot(px-t*segment.dx,pz-t*segment.dz)-segment.width);
+ }
+ return distance;
+}
+
 export function villageTrailContains(x,z,margin=0){
- return villageTrails.some(([cx,cz,width,length])=>Math.abs(x-cx)<width/2+margin&&Math.abs(z-cz)<length/2+margin);
+ return villageTrailDistance(x,z)<margin;
 }
