@@ -9,7 +9,7 @@ export function createModule(runtime){
 function escStat(v){return String(v??'').replace(/[<>&"']/g,'')}
 
 function statsTable(headers,rows){
- return '<div class="statsScroll" tabindex="0" aria-label="Таблица результатов"><table class="statsGrid"><thead><tr>'+headers.map(label=>'<th scope="col">'+label+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(value=>'<td>'+value+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+ return '<div class="statsScroll" tabindex="0" aria-label="Таблица результатов"><table class="statsGrid"><thead><tr>'+headers.map(label=>'<th scope="col">'+label+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map((value,column)=>column===1?'<td class="statsPlayer" title="'+value+'"><bdi>'+value+'</bdi></td>':'<td>'+value+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 
 function dateCell(value,legacy){
@@ -21,8 +21,8 @@ function localStatsHtml(){
  try{const saved=JSON.parse(localStorage.getItem('kabanchiki3d_results')||'[]');if(Array.isArray(saved))results=saved.filter(row=>row&&typeof row==='object')}catch{}
  if(!results.length)return '<p>Пока нет сохранённых результатов. После игры введи имя и нажми «💾 Сохранить результат».</p>';
  const rows=results.sort((a,b)=>(b.score||0)-(a.score||0)||(a.time??999999)-(b.time??999999)).slice(0,20);
- return statsTable(['№','Игрок','Очки','Длительность','Итог','Завершено · МСК'],rows.map((r,i)=>[
-  i+1,escStat(r.name||'Аноним'),Number(r.score)||0,runtime.formatTime(Number(r.time)||0),r.win?'✅ Победа':'💀 Проигрыш',dateCell(r.completedAt,r.date)
+ return statsTable(['№','Игрок','Очки','Время','Итог','Дата'],rows.map((r,i)=>[
+  i+1,escStat(r.name||'Аноним'),Number(r.score)||0,runtime.formatTime(Number(r.time)||0),r.win?'<span class="statsResult" aria-label="Победа" title="Победа">✅<span aria-hidden="true"> Победа</span></span>':'<span class="statsResult" aria-label="Проигрыш" title="Проигрыш">💀<span aria-hidden="true"> Проигрыш</span></span>',dateCell(r.completedAt,r.date)
  ]));
 }
 
@@ -33,7 +33,7 @@ async function globalStatsHtml(){
   const columns='player_name,score,play_time,difficulty,family,game_version';
   const rows=await leaderboardRequest(path+'?select='+columns+',created_at&'+query,runtime.SUPABASE_KEY);
   if(!rows.length)return '<p>🌍 Мировой рейтинг пока пуст. Стань первым победителем!</p>';
-  return statsTable(['№','Игрок','Очки','Длительность','Сл.','Записано · МСК'],rows.map((x,i)=>[
+  return statsTable(['№','Игрок','Очки','Время','Сл.','Дата'],rows.map((x,i)=>[
    i+1,escStat(x.player_name||'Аноним'),Number(x.score)||0,runtime.formatTime(Number(x.play_time)||0),Number(x.difficulty)+1,dateCell(x.created_at)
   ]));
  }catch(e){console.warn('Global leaderboard load failed',e);return '<p>⚠️ '+leaderboardError(e)+' Локальная статистика продолжает работать.</p>'}

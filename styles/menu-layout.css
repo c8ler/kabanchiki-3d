@@ -11,8 +11,8 @@
 .pauseHeader{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1b3f34;padding:8px 0 10px;border-bottom:1px solid #d6d6ad33;margin-bottom:10px}
 #pauseMenu .pauseHeader h2{margin:0;font-size:25px}#pauseMenu .pauseHeader #resume{background:#73a84a;padding:10px 14px;flex-shrink:0;font-size:14px}
 #cheatForm{display:flex;align-items:center;flex-wrap:wrap;gap:8px}#cheatForm input{flex:1 1 120px;width:120px;min-width:0;max-width:100%}
-#statsTable [style*="grid-template-columns"]{grid-template-columns:28px minmax(0,1fr) 54px 54px 54px!important;gap:4px!important}#statsTable [style*="grid-template-columns"]>*{min-width:0;overflow-wrap:anywhere}
-@media(max-width:420px){.menuOverlay>div,#intro>div,#pauseMenu>div,#endScreen>div,#familyPopup>div,#statsScreen>div{padding:14px!important;border-radius:18px}#statsTable [style*="grid-template-columns"]{grid-template-columns:22px minmax(0,1fr) 38px 40px 40px!important;font-size:10px!important;gap:3px!important}#pauseMenu .pauseHeader h2{font-size:22px}.difficultyCard{gap:8px}.difficultyCard small{line-height:1.4}.menuBtns{gap:6px!important}.menuBtns button{padding:10px!important;font-size:13px}.craftRecipes button{padding:10px}}
+
+@media(max-width:420px){.menuOverlay>div,#intro>div,#pauseMenu>div,#endScreen>div,#familyPopup>div,#statsScreen>div{padding:14px!important;border-radius:18px}#pauseMenu .pauseHeader h2{font-size:22px}.difficultyCard{gap:8px}.difficultyCard small{line-height:1.4}.menuBtns{gap:6px!important}.menuBtns button{padding:10px!important;font-size:13px}.craftRecipes button{padding:10px}}
 @media(max-height:420px){.menuOverlay>div,#intro>div,#pauseMenu>div,#endScreen>div,#familyPopup>div,#statsScreen>div{padding:12px 16px!important}.menuMascot{width:44px;height:44px}.menuEyebrow{margin-bottom:8px}.pauseHeader{padding-top:3px;padding-bottom:6px}#pauseMenu h2{font-size:21px}.menuLead{margin-block:8px;font-size:12px}.difficultyPanel h2{font-size:27px}.menuFooter{margin-top:8px}}
 @media(pointer:coarse){#openingGuide{bottom:176px}body:has(#stormMeter:not([hidden])) #openingGuide{bottom:234px}}
 
