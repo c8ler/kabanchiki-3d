@@ -24,7 +24,10 @@ export class CraftWorld{
   const floors=design.floors??(design.upper?2:1), width=design.width??4.8,depth=design.depth??4.8;
   const front=depth/2-.1,side=width/2-.1;
   if(villageFixture)g.userData.villageInterior={width,depth,height:villageFloorHeight(floors-1)+2.6};
-  const baseFloor=box(m.wood,0,.08,0,width,.16,depth,false);
+  // Keep the slab faces behind the facade, including where both meet at ground level.
+  const floorInset=villageFixture?.04:0;
+  const baseFloor=box(m.wood,0,.08,0,width-2*floorInset,.16,depth-2*floorInset,false);
+  if(villageFixture)box(style,0,-.04,0,width,.28,depth,false,false);
   baseFloor.userData.solidInterior=villageFixture;
   baseFloor.userData.villageFloor=villageFixture;
   const pier=(x,y,w)=>{
@@ -66,7 +69,7 @@ export class CraftWorld{
    const pierWidth=width/2-1;
    for(const direction of [-1,1]){
     pier(direction*(1+pierWidth/2),height,pierWidth);
-    box(style,direction*side,height+1.4,0,.2,2.6,depth-.2);
+    box(style,direction*side,height+1.4,0,.2,2.6,depth-(villageFixture?.4:.2));
    }
    box(style,0,height+1.4,-front,width,2.6,.2);
    if(floor===0)box(style,0,2.58,front,2,.25,.20);
