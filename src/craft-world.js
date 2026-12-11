@@ -71,7 +71,7 @@ export class CraftWorld{
     }
    }
   }
-  const roofY=floors===1?2.81:villageFloorHeight(floors-1)+2.71;
+  const roofY=floors===1?(villageFixture?2.81:2.9):villageFloorHeight(floors-1)+2.71;
   box(m.roof,0,roofY,0,width+.4,.26,depth+.4);
   if(villageFixture){
    const peak=design.style==='stone'?.76:1.04,roof=new T.Shape(),edge=width/2+.19;
