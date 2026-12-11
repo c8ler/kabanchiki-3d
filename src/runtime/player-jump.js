@@ -10,6 +10,7 @@ import { CAT_JUMP_SPEED } from "../form-rules.js?v=222";
 // Owns 9 bindings. See docs/architecture.md for startup order.
 export function createModule(runtime){
  const islandFlight=new IslandFlight();
+ let catAirJumpUsed=false;
  function startIslandFlight(fromDream=false){
   if(!runtime.sandboxMode)return false;
   if(runtime.mountedFriend){runtime.mountedFriend=false;runtime.setRiderPose(false);runtime.rideHop.reset();runtime.dismountLatch.leave(performance.now())}
@@ -25,10 +26,22 @@ function queuePlayerJump(){
  runtime.jump=true;runtime.boy.userData.jumpQueuedAt=performance.now();runtime.boy.userData.jumpFresh=true;return true;
 }
 
-function tryPlayerJump(now,supported){
+function tryPlayerJump(now,supported,grounded=supported){
+ if(grounded)catAirJumpUsed=false;
  if(islandFlight.active)return false;
- const fresh=runtime.boy.userData.jumpFresh;runtime.boy.userData.jumpFresh=false;
- if(!runtime.jump||!supported||!fresh&&now-(runtime.boy.userData.jumpQueuedAt||now)>=220)return false;
+ const fresh=runtime.boy.userData.jumpFresh;
+ runtime.boy.userData.jumpFresh=false;
+ if(!runtime.jump)return false;
+ if(runtime.catFormTime>0&&!grounded){
+  if(!fresh)return false;
+  runtime.jump=false;
+  if(catAirJumpUsed)return false;
+  catAirJumpUsed=true;
+  runtime.vy=Math.max(9,runtime.vy+2);
+  runtime.softEffectTone(360,.15,'sine',.018,0,500);
+  return true;
+ }
+ if(!supported||!fresh&&now-(runtime.boy.userData.jumpQueuedAt||now)>=220)return false;
  runtime.softEffectTone(240,.15,'sine',.018,0,370);if(runtime.waterAt(runtime.boy.position.x,runtime.boy.position.z))runtime.spawnWaterSplash(runtime.boy.position.x,runtime.boy.position.z,1.8);
  const bridge=runtime.level===4&&onRiverBridge(runtime.boy.position.x,runtime.boy.position.z);
  runtime.vy=runtime.catFormTime>0?(runtime.level===7?18:CAT_JUMP_SPEED):runtime.boarFormTime>0?(bridge?5.8:BOAR_JUMP_SPEED):7;runtime.jump=false;return true;

@@ -2,7 +2,7 @@ import {createModule as createCaravans} from './runtime/caravans.js?v=243';
 import {createModule as createCraftDestruction} from './runtime/craft-destruction.js?v=225';
 import {createModule as createBossFire} from './runtime/boss-fire.js?v=232';
 import {createRuntime,initializeModules} from './runtime/context.js?v=222';
-import {createModule as createFoundation} from './runtime/foundation.js?v=249';
+import {createModule as createFoundation} from './runtime/foundation.js?v=250';
 import {createModule as createRenderer} from './runtime/renderer.js?v=225';
 import {createModule as createMaterials} from './runtime/materials.js?v=222';
 import {createModule as createForestGround} from './runtime/forest-ground.js?v=245';
@@ -50,7 +50,7 @@ import {createModule as createCameraFade} from './runtime/camera-fade.js?v=229';
 import {createModule as createTreeRockCollisions} from './runtime/tree-rock-collisions.js?v=222';
 import {createModule as createWorldCollisions} from './runtime/world-collisions.js?v=228';
 import {createModule as createPlayerSupport} from './runtime/player-support.js?v=242';
-import {createModule as createPlayerJump} from './runtime/player-jump.js?v=245';
+import {createModule as createPlayerJump} from './runtime/player-jump.js?v=250';
 import {createModule as createPlayerMovement} from './runtime/player-movement.js?v=222';
 import {createModule as createSpawnSafety} from './runtime/spawn-safety.js?v=222';
 import {createModule as createWorldAudits} from './runtime/world-audits.js?v=222';
@@ -58,7 +58,7 @@ import {createModule as createCollisionAudits} from './runtime/collision-audits.
 import {createModule as createRockAudits} from './runtime/rock-audits.js?v=222';
 import {createModule as createBranchAudits} from './runtime/branch-audits.js?v=222';
 import {createModule as createMountedAudits} from './runtime/mounted-audits.js?v=222';
-import {createModule as createAnimalForms} from './runtime/animal-forms.js?v=231';
+import {createModule as createAnimalForms} from './runtime/animal-forms.js?v=250';
 import {createModule as createBoarShapes} from './runtime/boar-shapes.js?v=229';
 import {createModule as createWallCollisions} from './runtime/wall-collisions.js?v=245';
 import {createModule as createBoarNavigation} from './runtime/boar-navigation.js?v=229';
@@ -80,7 +80,7 @@ import {createModule as createNature} from './runtime/nature.js?v=246';
 import {createModule as createMonsters} from './runtime/monsters.js?v=222';
 import {createModule as createCheatMode} from './runtime/cheat-mode.js?v=249';
 import {createModule as createSpiders} from './runtime/spiders.js?v=222';
-import {createModule as createFrameSimulation} from './runtime/frame-simulation.js?v=249';
+import {createModule as createFrameSimulation} from './runtime/frame-simulation.js?v=250';
 
 // Factories register live bindings before ordered initialization starts.
 const runtime=createRuntime();
