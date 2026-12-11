@@ -12,7 +12,9 @@ export function createModule(runtime){
   runtime.playCinematic('intro',tutorial=>{
    runtime.campaignProgress.sawIntro();runtime.started=saved.started;runtime.paused=saved.paused;
    for(const [id,display]of saved.panels)runtime.$(id).style.display=display;
-   if(tutorial&&!saved.started)runtime.openDifficultyChoice('tutorial');else if(after)after();else (runtime.$('pauseMenu').style.display!=='none'&&runtime.started?runtime.$('replayIntro'):runtime.$('difficultyScreen').style.display!=='none'?runtime.$('difficultyStory'):runtime.$('watchIntro')).focus({preventScroll:true});
+   if(after)after();
+   if(tutorial&&!saved.started){runtime.openDifficultyChoice('tutorial');return;}
+   if(!after)(runtime.$('pauseMenu').style.display!=='none'&&runtime.started?runtime.$('replayIntro'):runtime.$('difficultyScreen').style.display!=='none'?runtime.$('difficultyStory'):runtime.$('watchIntro')).focus({preventScroll:true});
   },{canStartTutorial:!saved.started});
   try{(document.exitPointerLock||document.webkitExitPointerLock)?.call(document)}catch{}
   return true;
