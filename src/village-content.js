@@ -12,6 +12,18 @@ export const villageHouses = [
  {x:0,z:-19,turn:0,style:'stone',upper:true,floors:3,width:7.8,depth:6.4,heat:true}
 ];
 
+function villageHouseHalfExtents(house){
+ const width=house.width??4.8,depth=house.depth??4.8;
+ return Math.abs(house.turn)%2===1?[depth/2,width/2]:[width/2,depth/2];
+}
+
+export function villageHouseContains(x,z,margin=0){
+ return villageHouses.some(house=>{
+  const [halfX,halfZ]=villageHouseHalfExtents(house);
+  return Math.abs(x-house.x)<=halfX+margin&&Math.abs(z-house.z)<=halfZ+margin;
+ });
+}
+
 export const villageTreeSites = [
  [-29,-17],[-28,-7],[-28,9],[-27,24],[-15,25],[-12,-32],[-8,-41],[4,-42],
  [12,-34],[24,-31],[32,-13],[31,0],[31,16],[26,27],[8,27],[-7,26]
@@ -70,6 +82,7 @@ export function villagePondDepth(x,z) {
  return radius<1?.85*(1-radius**3):0;
 }
 
+export const villageStoveZ=-1.47;
 export function villageStoveX(house){return house.width?-.77:house.upper?0:1.33}
 
 export function villageFloorHeight(floor){return floor===0?.16:2.98+(floor-1)*2.82}
@@ -79,9 +92,7 @@ export function villageElevation(x,z){
  const base=land(x,z);
  let nearest=Infinity,pad=base;
  for(const house of villageHouses){
-  const sideways=Math.abs(house.turn)%2===1;
-  const halfX=(sideways?(house.depth??4.8):(house.width??4.8))*.5;
-  const halfZ=(sideways?(house.width??4.8):(house.depth??4.8))*.5;
+  const [halfX,halfZ]=villageHouseHalfExtents(house);
   const distance=Math.hypot(Math.max(0,Math.abs(x-house.x)-halfX-.55),Math.max(0,Math.abs(z-house.z)-halfZ-.55));
   if(distance>=nearest)continue;
   nearest=distance;pad=land(house.x,house.z);

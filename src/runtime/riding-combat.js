@@ -1,4 +1,4 @@
-import {hitEncounterBoss} from './boss-encounter.js?v=232';
+import {hitEncounterBoss} from './boss-encounter.js?v=245';
 
 
 // Owns 17 bindings. See docs/architecture.md for startup order.

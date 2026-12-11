@@ -1,6 +1,6 @@
-import {freePlay, updateVillageFurniture} from './free-play.js?v=244';
+import {freePlay, updateVillageFurniture} from './free-play.js?v=245';
 import {bossPhaseRules} from '../boss-phases.js?v=232';
-import {bonusArena, hitEncounterBoss, moveChargingBoss, updateBossRageScene, updateMeteorArena} from './boss-encounter.js?v=232';
+import {bonusArena, hitEncounterBoss, moveChargingBoss, updateBossRageScene, updateMeteorArena} from './boss-encounter.js?v=245';
 import { sweptClear } from '../friend-trail.js?v=229';
 import { makeBossGroundGlow, conformBossGroundGlow, conformGroundIndicator } from './boss-fire.js?v=232';
 import {removeSceneObject} from '../scene-resources.js?v=231';

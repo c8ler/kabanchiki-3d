@@ -1,5 +1,6 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
 import {bossPhase, bossPhaseRules, METEOR_IMPACT, METEOR_AFTERMATH} from '../boss-phases.js?v=232';
+import {boxObstacleShape} from '../exit-collisions.js?v=245';
 import {removeSceneObject} from '../scene-resources.js?v=231';
 
 const arenas = new WeakMap();
@@ -34,6 +35,7 @@ export function makeMeteorArena(runtime, boss) {
  effects.visible = false;
  const basalt = new THREE.MeshStandardMaterial({color: 0x695a65});
  const rune = new THREE.MeshBasicMaterial({color: 0xffae65});
+ const obstacles = [];
  for (let i = 0; i < 10; i++) {
   const angle = (i + .5) * Math.PI / 5;
   const x = Math.sin(angle) * 28, z = -3 + Math.cos(angle) * 28;
@@ -41,15 +43,21 @@ export function makeMeteorArena(runtime, boss) {
   const marker = new THREE.Group();
   marker.position.set(x, y, z);
   marker.rotation.y = angle + .2;
-  runtime.block(marker, basalt, 0, .6, 0, 1.15, 1.7, 1);
-  runtime.block(marker, basalt, 0, 1.55, 0, .82, .35, .76).rotation.y = .3;
+  const base = runtime.block(marker, basalt, 0, .6, 0, 1.15, 1.7, 1);
+  const cap = runtime.block(marker, basalt, 0, 1.55, 0, .82, .35, .76);
+  cap.rotation.y = .3;
   runtime.block(marker, rune, 0, 1.1, -.51, .17, .65, .025);
   root.add(marker);
+  marker.updateWorldMatrix(true, true);
+  for(const stone of [base,cap]){
+   stone.geometry.computeBoundingBox();
+   obstacles.push(boxObstacleShape(stone.geometry.boundingBox,stone.matrixWorld,marker));
+  }
  }
  runtime.scene.add(root);
  runtime.roadSurface.visible = runtime.roadEdge.visible = false;
  runtime.ground.material.color.set(0xa6a27d);
- arenas.set(runtime, {root, effects, meteor, fire, dust, warned: false, hit: false, matrix: new THREE.Matrix4()});
+ arenas.set(runtime, {root, effects, meteor, fire, dust, obstacles, warned: false, hit: false, matrix: new THREE.Matrix4()});
 
  // Keep the existing boss collision and animation rig beneath the cat model.
  for (const mesh of boss.b.children) mesh.visible = false;

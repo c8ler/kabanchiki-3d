@@ -1,5 +1,5 @@
-import {updateVillageActions} from './free-play.js?v=244';
-import {bonusArena, frameBossRageScene, frameMeteorImpact} from './boss-encounter.js?v=232';
+import {updateVillageActions} from './free-play.js?v=245';
+import {bonusArena, frameBossRageScene, frameMeteorImpact} from './boss-encounter.js?v=245';
 import {runStartup} from '../startup-sequence.js?v=227';
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { onRiverBridge } from "../world-surface.js?v=222";

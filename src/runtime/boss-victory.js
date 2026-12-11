@@ -1,6 +1,6 @@
-import {freePlay, syncFreePlayMenu} from './free-play.js?v=244';
+import {freePlay, syncFreePlayMenu} from './free-play.js?v=245';
 import {removeSceneObject} from '../scene-resources.js?v=231';
-import {bonusArena} from './boss-encounter.js?v=232';
+import {bonusArena} from './boss-encounter.js?v=245';
 import * as THREE from "../../vendor/three/three.module.min.js";
 
 // Owns 6 bindings. See docs/architecture.md for startup order.

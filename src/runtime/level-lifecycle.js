@@ -1,5 +1,5 @@
-import {loadFreeVillage, VILLAGE_LEVEL, leaveVillage, syncFreePlayMenu} from './free-play.js?v=244';
-import {makeMeteorArena, resetBossEncounter} from './boss-encounter.js?v=232';
+import {loadFreeVillage, VILLAGE_LEVEL, leaveVillage, syncFreePlayMenu} from './free-play.js?v=245';
+import {makeMeteorArena, resetBossEncounter} from './boss-encounter.js?v=245';
 import {captureSceneResources,disposeDetachedResources} from '../scene-resources.js?v=231';
 import { refreshExitLandscape } from "../exit-scenery.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";

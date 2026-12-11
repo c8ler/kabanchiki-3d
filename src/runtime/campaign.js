@@ -1,5 +1,5 @@
-import {clearFreePlay, freePlay, VILLAGE_LEVEL} from './free-play.js?v=244';
-import {bonusArena} from './boss-encounter.js?v=232';
+import {clearFreePlay, freePlay, VILLAGE_LEVEL} from './free-play.js?v=245';
+import {bonusArena} from './boss-encounter.js?v=245';
 
 
 // Owns 4 bindings. See docs/architecture.md for startup order.
