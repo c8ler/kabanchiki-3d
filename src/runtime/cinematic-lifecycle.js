@@ -33,11 +33,13 @@ function playCinematic(kind,onDone,detail={}){
   progress.append(countdown);
   storyTimer=setTimeout(()=>{if(runtime.movie===currentMovie&&runtime.cinematicRunning)next.click()},countdownMs);
  };
- const finish=()=>{clearTimeout(storyTimer);renderFamilyStep=null;if(!runtime.cinematicRunning)return;runtime.cinematicRunning=false;runtime.cinematicFinish=null;runtime.cineClear();runtime.stopCinematicMusic();overlay.style.display='none';lesson.hidden=true;progress.hidden=true;next.hidden=true;skip.hidden=false;onDone?.();if(!runtime.cinematicRunning)runtime.startMusic()};
+ const finish=(tutorial=false)=>{clearTimeout(storyTimer);renderFamilyStep=null;if(!runtime.cinematicRunning)return;runtime.cinematicRunning=false;runtime.cinematicFinish=null;runtime.cineClear();runtime.stopCinematicMusic();overlay.style.display='none';lesson.hidden=true;progress.hidden=true;next.hidden=true;skip.hidden=false;onDone?.(tutorial===true);if(!runtime.cinematicRunning)runtime.startMusic()};
  runtime.cinematicFinish=finish;
  if(kind==='intro'){
   const sequence=new IntroSequence(performance.now());runtime.movie.introSequence=sequence;fillControls(runtime.$('cinematicControls'),runtime.mobile);
-  const render=()=>{clearTimeout(storyTimer);const story=sequence.phase==='story';text.hidden=!story;text.textContent=sequence.current.text;lesson.hidden=story;(story?overlay:lesson).append(next);progress.hidden=false;progress.textContent=story?'История · '+(sequence.index+1)+' / '+INTRO_STORY.length:'Теперь — управление';next.hidden=false;next.textContent=story?(sequence.index===INTRO_STORY.length-1?'Продолжить → Управление':'Дальше →'):'Продолжить →';skip.hidden=!story;skip.textContent='К управлению →';
+  const tutorial=runtime.$('cinematicTutorial'),actions=runtime.$('cinematicLessonActions');
+  tutorial.onclick=()=>{if(sequence.phase==='controls'&&detail.canStartTutorial)finish(true)};
+  const render=()=>{clearTimeout(storyTimer);const story=sequence.phase==='story';tutorial.hidden=story||!detail.canStartTutorial;text.hidden=!story;text.textContent=sequence.current.text;lesson.hidden=story;(story?overlay:actions).append(next);progress.hidden=false;progress.textContent=story?'История · '+(sequence.index+1)+' / '+INTRO_STORY.length:'Теперь — управление';next.hidden=false;next.textContent=story?(sequence.index===INTRO_STORY.length-1?'Продолжить → Управление':'Дальше →'):'Продолжить →';skip.hidden=!story;skip.textContent='К управлению →';
    if(story)armStoryTimer();
   };
   next.onclick=()=>{if(sequence.advance(performance.now()))finish();else {if(sequence.phase==='story'&&sequence.index===2)runtime.softBoarAttackSound();render()}};

@@ -43,7 +43,7 @@ runtime.$('start').onclick=()=>{if(!runtime.campaignProgress.introSeen)runtime.s
 
 runtime.$('difficultyBack').onclick=()=>{runtime.$('difficultyScreen').style.display='none';runtime.$('intro').style.display='grid'};
 
-runtime.$('difficultyStart').onclick=()=>{try{if(!runtime.mobile)runtime.requestDesktopMouseLock();runtime.selectedDiff=Number(document.querySelector('input[name="diff3d"]:checked')?.value??2);runtime.life=runtime.diffCfg().playerHP;runtime.food=runtime.foodCapacity();runtime.friendHP=runtime.diffCfg().friendHP;runtime.$('difficultyScreen').style.display='none';runtime.resetNewRun();runtime.food=runtime.foodCapacity();runtime.applySeason();runtime.started=true;runtime.paused=false;runtime.startCampaignLevel()}catch(e){window.__showGameError('Ошибка запуска игры',e.stack||String(e))}};
+runtime.$('difficultyStart').onclick=(tutorial=false)=>{try{if(!runtime.mobile)runtime.requestDesktopMouseLock();runtime.selectedDiff=Number(document.querySelector('input[name="diff3d"]:checked')?.value??2);runtime.life=runtime.diffCfg().playerHP;runtime.food=runtime.foodCapacity();runtime.friendHP=runtime.diffCfg().friendHP;runtime.$('difficultyScreen').style.display='none';runtime.resetNewRun();runtime.food=runtime.foodCapacity();runtime.applySeason();runtime.started=true;runtime.paused=false;runtime.startCampaignLevel(tutorial===true)}catch(e){window.__showGameError('Ошибка запуска игры',e.stack||String(e))}};
 
 runtime.$('camera').onclick=()=>{runtime.camMode=nextCameraView(runtime.camMode);runtime.first=runtime.camMode===9;if(runtime.first)runtime.pitch=0;runtime.$('camera').textContent=cameraViewLabel(runtime.camMode);runtime.$('cross').style.display='none';notice(cameraViewName(runtime.camMode))};
 
