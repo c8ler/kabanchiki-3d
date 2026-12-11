@@ -8,12 +8,12 @@ export function createModule(runtime){
 
 let difficultyAction='start';
 function openDifficultyChoice(action='start'){
- difficultyAction=action;runtime.difficultyFromPause=action!=='start';
- if(action!=='start')runtime.setPause(true);
+ difficultyAction=action;runtime.difficultyFromPause=action==='restart'||action==='adjust';
+ if(runtime.difficultyFromPause)runtime.setPause(true);
  document.querySelector('input[name="diff3d"][value="'+runtime.selectedDiff+'"]').checked=true;
  runtime.$('intro').style.display='none';runtime.$('pauseMenu').style.display='none';runtime.$('difficultyScreen').style.display='grid';
- runtime.$('difficultyContext').textContent=action==='restart'?'Начнётся новое приключение. Текущий прогресс будет сброшен только после нажатия «Начать заново».':action==='adjust'?'Измени сложность и продолжай текущую игру.':'Выбери сложность нового приключения.';
- runtime.$('difficultyStart').textContent=action==='restart'?'↻ Начать заново':action==='adjust'?'Применить сложность':'Отправиться в путь →';
+ runtime.$('difficultyContext').textContent=action==='restart'?'Начнётся новое приключение. Текущий прогресс будет сброшен только после нажатия «Начать заново».':action==='adjust'?'Измени сложность и продолжай текущую игру.':action==='tutorial'?'Выбери сложность обучающей миссии.':'Выбери сложность нового приключения.';
+ runtime.$('difficultyStart').textContent=action==='restart'?'↻ Начать заново':action==='adjust'?'Применить сложность':action==='tutorial'?'Начать обучение →':'Отправиться в путь →';
  runtime.$('difficultyScreen').firstElementChild.scrollTop=0;runtime.$('difficultyStart').focus({preventScroll:true});
 }
 function closeDifficultyChoice(){
@@ -62,7 +62,7 @@ runtime.$('difficultyStart').onclick=()=>{
   if(difficultyAction==='restart'){
    runtime.selectedDiff=Number(document.querySelector('input[name="diff3d"]:checked')?.value??runtime.selectedDiff);runtime.difficultyFromPause=false;difficultyAction='start';runtime.$('difficultyScreen').style.display='none';runtime.endShown=false;runtime.win=false;runtime.restartGame();return;
   }
-  if(!runtime.difficultyFromPause)return runtime.startDifficultyRun();
+  if(!runtime.difficultyFromPause){const tutorial=difficultyAction==='tutorial';difficultyAction='start';return runtime.startDifficultyRun(tutorial)}
   const previous=runtime.diffCfg(),next=Number(document.querySelector('input[name="diff3d"]:checked')?.value??runtime.selectedDiff);
   const healthRatio=runtime.life/previous.playerHP,friendRatio=runtime.friendHP/previous.friendHP;
   runtime.selectedDiff=next;

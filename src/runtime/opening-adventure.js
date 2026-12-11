@@ -9,11 +9,11 @@ export function createModule(runtime){
   if(runtime.cinematicRunning)return false;
   const saved={started:runtime.started,paused:runtime.paused,panels:['intro','pauseMenu','difficultyScreen'].map(id=>[id,runtime.$(id).style.display])};
   runtime.clearInput();for(const [id]of saved.panels)runtime.$(id).style.display='none';
-  runtime.playCinematic('intro',()=>{
+  runtime.playCinematic('intro',tutorial=>{
    runtime.campaignProgress.sawIntro();runtime.started=saved.started;runtime.paused=saved.paused;
    for(const [id,display]of saved.panels)runtime.$(id).style.display=display;
-   if(after)after();else (runtime.$('pauseMenu').style.display!=='none'&&runtime.started?runtime.$('replayIntro'):runtime.$('difficultyScreen').style.display!=='none'?runtime.$('difficultyStory'):runtime.$('watchIntro')).focus({preventScroll:true});
-  });
+   if(tutorial&&!saved.started)runtime.openDifficultyChoice('tutorial');else if(after)after();else (runtime.$('pauseMenu').style.display!=='none'&&runtime.started?runtime.$('replayIntro'):runtime.$('difficultyScreen').style.display!=='none'?runtime.$('difficultyStory'):runtime.$('watchIntro')).focus({preventScroll:true});
+  },{canStartTutorial:!saved.started});
   try{(document.exitPointerLock||document.webkitExitPointerLock)?.call(document)}catch{}
   return true;
  }
