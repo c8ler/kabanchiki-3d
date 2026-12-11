@@ -5,7 +5,7 @@ import * as THREE from "../../vendor/three/three.module.min.js";
 export function createQaPart(runtime){
  return {
 v212Setup(n=3){runtime.resetCheatMode();runtime.resetNature();runtime.resetMonsters();runtime.closeSecretMenu(false);runtime.craftUnlocked=runtime.homeUnlocked=true;
-  runtime.cineClear();runtime.cinematicRunning=false;runtime.cinematicFinish=null;runtime.$('cinematic').style.display='none';runtime.$('pauseMenu').style.display='none';runtime.endShown=runtime.win=false;runtime.started=true;runtime.paused=true;runtime.boarFormTime=runtime.catFormTime=0;runtime.mountedFriend=false;runtime.py=runtime.vy=0;runtime.keys={};runtime.stick.x=runtime.stick.y=0;runtime.jump=runtime.act=false;runtime.invuln=999;runtime.resetAdventureItems(true);this.season(0);this.load(n);runtime.paused=true;runtime.life=runtime.diffCfg().playerHP;runtime.food=4;runtime.stopFishing();runtime.boy.position.set(0,0,20);return true;
+  runtime.cineClear();runtime.cinematicRunning=false;runtime.cinematicFinish=null;runtime.$('cinematic').style.display='none';runtime.$('pauseMenu').style.display='none';runtime.endShown=runtime.win=runtime.deathSceneActive=runtime.deathSceneFinished=false;runtime.lastDeathCause='boar';runtime.$('endScreen').style.display='none';runtime.started=true;runtime.paused=true;runtime.boarFormTime=runtime.catFormTime=0;runtime.mountedFriend=false;runtime.py=runtime.vy=0;runtime.keys={};runtime.stick.x=runtime.stick.y=0;runtime.jump=runtime.act=false;runtime.invuln=999;runtime.resetAdventureItems(true);this.season(0);this.load(n);runtime.paused=true;runtime.life=runtime.diffCfg().playerHP;runtime.food=4;runtime.stopFishing();runtime.boy.position.set(0,0,20);return true;
  },
 v212Tornado(seconds=300,near=false,season=0,n=3){
   this.v212Setup(n);this.season(season*20);runtime.levelTime=seconds;runtime.boy.position.set(0,0,20);runtime.updateTornado(0,performance.now());const farCarry=runtime.hurricaneCarry;
@@ -50,11 +50,11 @@ v212BlastHome(){
   this.v212Setup(3);runtime.home.stage=4;runtime.home.collected=[true,true,true,true];runtime.home.wood=0;runtime.syncHomeVisual();const lit=runtime.homeParts.lamp.visible&&runtime.homeParts.light.intensity>0;runtime.boy.position.set(HOME_SITE.x+9,0,HOME_SITE.z);runtime.life=runtime.diffCfg().playerHP;const b={g:runtime.bombModel(runtime.scene),ring:new THREE.Group(),x:HOME_SITE.x,z:HOME_SITE.z,y:0};runtime.explodeAdventureBomb(b);return {lit,stage:runtime.home.stage,refill:runtime.home.collected.every(v=>!v),life: runtime.life,lamp:runtime.homeParts.lamp.visible};
  },
 v212BlastDamage(distance=3){
-  this.v212Setup(3);if(runtime.friend)runtime.scene.remove(runtime.friend.g);runtime.friend=runtime.makeBoar(2,20,true);runtime.friendHP=runtime.diffCfg().friendHP;runtime.boy.position.set(distance,0,20);const b={g:runtime.bombModel(runtime.scene),ring:new THREE.Group(),x:0,z:20,y:0};runtime.explodeAdventureBomb(b);return {distance,life: runtime.life,maxLife:runtime.diffCfg().playerHP,friendHP: runtime.friendHP};
+  this.v212Setup(3);if(runtime.friend)runtime.scene.remove(runtime.friend.g);runtime.friend=runtime.makeBoar(12,20,true);runtime.friendHP=runtime.diffCfg().friendHP;runtime.boy.position.set(distance,0,20);const b={g:runtime.bombModel(runtime.scene),ring:new THREE.Group(),x:0,z:20,y:0};runtime.explodeAdventureBomb(b);return {distance,life: runtime.life,maxLife:runtime.diffCfg().playerHP,friendHP: runtime.friendHP};
  },
 v212BlastRescue(){
   this.v212Setup(3);const member=runtime.familyMembers.find(f=>f.role===2),at=runtime.familyHideout.position.clone();runtime.boy.position.set(0,0,20);member.g.position.copy(at);member.x=at.x;member.z=at.z;
-  const b={g:runtime.bombModel(runtime.scene),ring:new THREE.Group(),x:at.x,z:at.z,y:0};runtime.explodeAdventureBomb(b);return {destroyed:!runtime.familyHideout.visible,present:member.g.parent===runtime.scene,unfinished:!member.done,distance:member.g.position.distanceTo(at),safe:!runtime.worldObstacleAt(member.x,member.z,.5)};
+  const b={g:runtime.bombModel(runtime.scene),ring:new THREE.Group(),x:at.x,z:at.z,y:0};runtime.explodeAdventureBomb(b);return {ended:runtime.endShown,cause:runtime.lastDeathCause,destroyed:!runtime.familyHideout.visible,present:member.g.parent===runtime.scene,unfinished:!member.done};
  }
  };
 }
