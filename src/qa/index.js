@@ -1,7 +1,7 @@
 import {createQaPart as deepAudit} from './deep-audit.js';
-import {createQaPart as releaseAudit} from './release-audit.js?v=245';
+import {createQaPart as releaseAudit} from './release-audit.js?v=247';
 import {createQaPart as part21} from './qa-22.js?v=229';
-import {createQaPart as part20} from './qa-21.js?v=245';
+import {createQaPart as part20} from './qa-21.js?v=247';
 import {createQaPart as part0} from "./qa-01.js?v=222";
 import {createQaPart as part1} from "./qa-02.js?v=222";
 import {createQaPart as part2} from "./qa-03.js?v=243";
@@ -18,8 +18,8 @@ import {createQaPart as part12} from "./qa-13.js?v=222";
 import {createQaPart as part13} from "./qa-14.js?v=222";
 import {createQaPart as part14} from './qa-15.js?v=222';
 import {createQaPart as part15} from './qa-16.js?v=222';
-import {createQaPart as part16} from './qa-17.js?v=245';
-import {createQaPart as part17} from "./qa-18.js?v=245";
+import {createQaPart as part16} from './qa-17.js?v=247';
+import {createQaPart as part17} from "./qa-18.js?v=247";
 import {createQaPart as part18} from "./qa-19.js?v=223";
 import {createQaPart as part19} from './qa-20.js?v=225';
 export function createGameQa(runtime){

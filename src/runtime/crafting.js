@@ -1,4 +1,4 @@
-import {inFreeVillage} from './free-play.js?v=245';
+import {inFreeVillage} from './free-play.js?v=247';
 import {CatLife} from "../cat-life.js?v=222";
 import { candidateBoxes, placementHeight, placementProblem } from "../craft-placement.js?v=222";
 import { PROP_FOOTPRINTS } from "../craft-world.js?v=246";
@@ -43,7 +43,7 @@ function gatherCraftMaterial(){if(!runtime.craftUnlocked||!runtime.started||runt
 
 function populateCraftCatalog(){const box=runtime.$('craftCatalog');for(const [kind,recipe] of Object.entries(RECIPES)){if(runtime.$('craft-'+kind))continue;const button=document.createElement('button');button.id='craft-'+kind;button.type='button';button.dataset.category=recipe.category||'equipment';button.textContent=recipe.name+' · '+[recipe.wood?recipe.wood+' ветки':'',recipe.food?recipe.food+' еда':'',recipe.wool?recipe.wool+' шерсть':''].filter(Boolean).join(' + ');box.append(button)}}
 
-function syncCraftPlacement(){const select=runtime.$('craftedChoice'),chosen=runtime.craftWorld.selected;const signature=JSON.stringify(runtime.craftWorld.stock);if(select.dataset.stock!==signature){select.replaceChildren();for(const [kind,count] of Object.entries(runtime.craftWorld.stock)){if(!count)continue;const option=document.createElement('option');option.value=kind;option.textContent=RECIPES[kind].name+' × '+count;select.append(option)}select.dataset.stock=signature}if(runtime.craftWorld.stock[chosen]>0)select.value=chosen;else runtime.craftWorld.selected=select.value||'';select.hidden=!select.options.length;const active=runtime.craftUnlocked&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown;runtime.$('placeCraftAction').hidden=!active||!runtime.craftWorld.selected;runtime.$('placeCraftAction').textContent='Поставить: '+(RECIPES[runtime.craftWorld.selected]?.name||'')+' · T';runtime.$('gatherCraftAction').hidden=!active||!(woolAnimalNearby()||runtime.treeObjects.some(t=>t.visible&&Math.hypot(t.position.x-runtime.boy.position.x,t.position.z-runtime.boy.position.z)<3.8));}
+function syncCraftPlacement(){const select=runtime.$('craftedChoice'),chosen=runtime.craftWorld.selected;const signature=JSON.stringify(runtime.craftWorld.stock);if(select.dataset.stock!==signature){select.replaceChildren();for(const [kind,count] of Object.entries(runtime.craftWorld.stock)){if(!count)continue;const option=document.createElement('option');option.value=kind;option.textContent=RECIPES[kind].name+' × '+count;select.append(option)}select.dataset.stock=signature}if(runtime.craftWorld.stock[chosen]>0)select.value=chosen;else runtime.craftWorld.selected=select.value||'';select.hidden=!select.options.length;const active=runtime.craftUnlocked&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown;runtime.$('placeCraftAction').hidden=runtime.$('rotateCraft').hidden=!active||!runtime.craftWorld.selected;runtime.$('rotateCraft').textContent=runtime.mobile?'↻ Повернуть':'↻ Повернуть · Z';runtime.$('placeCraftAction').textContent='Поставить: '+(RECIPES[runtime.craftWorld.selected]?.name||'')+' · T';runtime.$('gatherCraftAction').hidden=!active||!(woolAnimalNearby()||runtime.treeObjects.some(t=>t.visible&&Math.hypot(t.position.x-runtime.boy.position.x,t.position.z-runtime.boy.position.z)<3.8));}
 
 function placementGeometry(fresh=false){
  const key=runtime.worldEpoch+':'+runtime.craftWorld.epoch+':'+runtime.level,now=performance.now();
@@ -114,6 +114,7 @@ function craftPlacementTarget(fresh=false){
 
 function updateCraftPreview(){
  const active=runtime.craftUnlocked&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown&&!runtime.win&&runtime.life>0&&!!runtime.craftWorld.stock[runtime.craftWorld.selected];
+ runtime.$('rotateCraft').hidden=!active;
  if(!active){if(craftPreview)craftPreview.g.visible=false;return null}
  const target=craftPlacementTarget();
  if(craftPreview){craftPreview.g.visible=true;craftPreview.g.traverse(o=>{if(o.isMesh)o.material.color.setHex(target.valid?0x81e8ad:0xff7575)})}
@@ -195,7 +196,12 @@ function craftAdventure(kind){
 /* init:let */ craftRotation = 0;
 /* init:let */ backpackModel = null;
 
-runtime.$('rotateCraft').onclick=()=>{craftRotation=(craftRotation+Math.PI/2)%(Math.PI*2);runtime.notice('Повернуть: '+Math.round(craftRotation*180/Math.PI)+'°')};
+runtime.$('rotateCraft').onclick=()=>{
+ if(!runtime.craftUnlocked||!runtime.started||runtime.paused||runtime.cinematicRunning||
+  runtime.endShown||runtime.win||runtime.life<=0||!runtime.craftWorld.stock[runtime.craftWorld.selected])return;
+ craftRotation=(craftRotation+Math.PI/2)%(Math.PI*2);
+ updateCraftPreview();
+};
 
 runtime.$('craftedChoice').onchange=()=>{runtime.craftWorld.selected=runtime.$('craftedChoice').value;syncCraftPlacement()};
 

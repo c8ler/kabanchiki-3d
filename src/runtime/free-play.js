@@ -6,6 +6,9 @@ export const VILLAGE_LEVEL = 8;
 const sessions = new WeakMap();
 const seasons = ['summer','autumn','winter','spring'];
 const weatherStages = {clear:0,rain:2,storm:3,fog:0,snow:1};
+const villageTimeHours={dawn:6,day:12,evening:18,night:22};
+const hourSeconds=60;
+const movementKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 const actionNames = {bed:'Лечь спать',chair:'Сесть',table:'Поесть за столом'};
 
 export function freePlay(runtime) {
@@ -33,7 +36,7 @@ export function startFreePlay(runtime, viaCheat = false) {
  if (freePlay(runtime)) return true;
  if ((!viaCheat && !runtime.campaignProgress.completed) || runtime.cinematicRunning) return false;
  if (runtime.dreamVisit?.active) runtime.wakeFromDream();
- sessions.set(runtime,{weather:'clear',season:'summer',time:'day',nightCheck:20,rest:null,bombs:0,shirt:runtime.boy.children[2].material,trousers:runtime.boy.children[0].material});
+ sessions.set(runtime,{weather:'clear',season:'summer',time:'day',hour:12,nextHourAt:hourSeconds,hoursUntilWeather:3,watchDue:false,watchStart:null,nightCheck:20,rest:null,bombs:0,shirt:runtime.boy.children[2].material,trousers:runtime.boy.children[0].material});
  runtime.resetCheatMode();
  runtime.resetNature();
  runtime.resetMonsters();
@@ -85,6 +88,7 @@ export function clearFreePlay(runtime) {
  leaveVillageRest(runtime);
  closeVillagePanel(runtime);
  if(session.landscape)removeSceneObject(runtime.scene,session.landscape);
+ if(session.watch)session.watch.removeFromParent();
  switchFreeRainbow(runtime,false);
  runtime.boy.children[2].material=session.shirt;
  for(const i of [0,1])runtime.boy.children[i].material=session.trousers;
@@ -126,6 +130,9 @@ export function loadFreeVillage(runtime) {
  runtime.level=VILLAGE_LEVEL;
  runtime.levelTime=0;
  session.nightCheck=20;
+ session.nextHourAt=hourSeconds;
+ session.watchDue=false;
+ session.watchStart=null;
  runtime.opening=null;
  runtime.locationExit=null;
  runtime.currentSeason=session.season;
@@ -143,6 +150,9 @@ export function loadFreeVillage(runtime) {
  }
  if (!session.landscape)buildVillage(runtime,session);
  session.landscape.visible=true;
+ if(!session.watch)session.watch=makeVillageWatch(runtime);
+ session.watch.visible=true;
+ syncVillageClock(runtime,session);
  runtime.worldEpoch++;
  runtime.wallCacheEpoch=-1;
  runtime.applySeason();
@@ -338,7 +348,7 @@ function stockVillageFinds(runtime){
  }
 }
 
-export function changeFreeVillageClimate(runtime) {
+export function changeFreeVillageClimate(runtime, changedControl) {
  if (!inFreeVillage(runtime)) return;
  const session=freePlay(runtime);
  const season=runtime.$('freeSeason').value;
@@ -349,17 +359,93 @@ export function changeFreeVillageClimate(runtime) {
   runtime.applySeason();
   runtime.refreshBlastSurface();
  }
+ if(changedControl==='freeWeather'||session.weather!==weather)session.hoursUntilWeather=3;
  session.weather=weather;
- if(session.time!==time){
-  session.time=time;
-  session.nightCheck=runtime.levelTime+20;
-  if(time!=='night')for(const monster of [...runtime.monsterLife.items])if(monster.villageNight)runtime.monsterLife.remove(monster);
+ if(changedControl==='freeTime'||session.time!==time){
+  session.hour=villageTimeHours[time];
+  session.nextHourAt=runtime.levelTime+hourSeconds;
+  session.watchDue=false;
+  session.watchStart=null;
+  setVillageTime(runtime,session,time);
+  syncVillageClock(runtime,session);
  }
  runtime.weatherBaseSky=null;
  runtime.weatherStage=weatherStages[weather];
  runtime.puddleRain=0;
  runtime.updateWeather(0,performance.now());
  runtime.hud();
+}
+
+function makeVillageWatch(runtime){
+ const wrist=new THREE.Group(),arm=runtime.boy.children[5];
+ wrist.position.y=-.265;
+ runtime.block(wrist,runtime.mats.black,0,0,0,.244,.09,.253);
+ runtime.block(wrist,runtime.mats.gold,0,0,.139,.118,.115,.032);
+ arm.add(wrist);
+ return wrist;
+}
+
+function clockText(hour){
+ return String(hour).padStart(2,'0')+':00';
+}
+
+function syncVillageClock(runtime,session){
+ runtime.$('villageClock').value=clockText(session.hour);
+}
+
+function setVillageTime(runtime,session,time){
+ if(session.time===time)return;
+ session.time=time;
+ runtime.$('freeTime').value=time;
+ session.nightCheck=runtime.levelTime+20;
+ if(time!=='night')for(const monster of [...runtime.monsterLife.items]){
+  if(monster.villageNight)runtime.monsterLife.remove(monster);
+ }
+}
+
+function villageMoving(runtime){
+ return movementKeys.some(key=>runtime.keys[key])||Math.hypot(runtime.stick.x,runtime.stick.y)>.12||runtime.jump;
+}
+
+function updateVillageClock(runtime,session){
+ if(runtime.levelTime>=session.nextHourAt){
+  const elapsedHours=Math.floor((runtime.levelTime-session.nextHourAt)/hourSeconds)+1;
+  session.nextHourAt+=elapsedHours*hourSeconds;
+  session.hour=(session.hour+elapsedHours)%24;
+  const hour=session.hour;
+  setVillageTime(runtime,session,hour<5||hour>=21?'night':hour<9?'dawn':hour<17?'day':'evening');
+  syncVillageClock(runtime,session);
+  session.hoursUntilWeather-=elapsedHours;
+  if(session.hoursUntilWeather<=0){
+   const weather=session.season==='winter'?['clear','clear','snow','fog']:['clear','clear','rain','fog','storm'];
+   session.weather=weather[Math.floor(runtime.rand(0,weather.length))];
+   runtime.$('freeWeather').value=session.weather;
+   session.hoursUntilWeather=3;
+  }
+  session.watchDue=true;
+ }
+ const canCheck=!villageMoving(runtime)&&!session.rest&&!runtime.$('villageDialog').open&&
+  !runtime.fishingTarget&&!runtime.mountedFriend&&runtime.catFormTime<=0&&runtime.boarFormTime<=0&&
+  Math.abs(runtime.vy)<.1&&runtime.throwCooldown<=.18;
+ if(!canCheck)session.watchStart=null;
+ if(!canCheck||!session.watchDue)return;
+ session.watchDue=false;
+ session.watchStart=runtime.levelTime;
+ runtime.notice('⌚ '+clockText(session.hour));
+}
+
+export function applyVillageWatchPose(runtime){
+ const session=freePlay(runtime);
+ if(!inFreeVillage(runtime)||session.watchStart===null||runtime.paused||runtime.camMode===9)return;
+ const elapsed=runtime.levelTime-session.watchStart;
+ if(elapsed>=1.55)return;
+ const amount=Math.min(1,elapsed/.33,(1.55-elapsed)/.35);
+ const arm=runtime.boy.children[5],head=runtime.boy.children[3];
+ const {x,z}=arm.rotation,pitch=head.rotation.x;
+ arm.rotation.x=-1.52*amount;
+ arm.rotation.z=.92*amount;
+ head.rotation.x=pitch+.19*amount;
+ return ()=>{arm.rotation.x=x;arm.rotation.z=z;head.rotation.x=pitch;};
 }
 
 export function villageWeather(runtime,dt,now) {
@@ -490,6 +576,7 @@ export function leaveVillage(runtime){
  if(!inFreeVillage(runtime))return;
  session.bombs=runtime.adventureInventory.bombs;
  if(session.landscape)session.landscape.visible=false;
+ if(session.watch)session.watch.visible=false;
 }
 
 function mealMenu(runtime,source) {
@@ -582,6 +669,8 @@ function updateVillageNight(runtime,session){
 
 export function updateVillageFurniture(runtime,dt) {
  if(!inFreeVillage(runtime))return false;
+ const session=freePlay(runtime);
+ updateVillageClock(runtime,session);
  if(runtime.$('villageDialog').open)return true;
  for(const item of runtime.craftWorld.items){
   if(item.kind!=='stove'||!item.g.visible)continue;
@@ -590,10 +679,9 @@ export function updateVillageFurniture(runtime,dt) {
   item.light.intensity=item.stoveOn?8:0;
   item.stoveGlow.visible=!!item.stoveOn;
  }
- const session=freePlay(runtime);
  updateVillageNight(runtime,session);
  if(!session.rest)return false;
- if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(key=>runtime.keys[key])||Math.hypot(runtime.stick.x,runtime.stick.y)>.12||runtime.jump){
+ if(villageMoving(runtime)){
   leaveVillageRest(runtime);
   return false;
  }

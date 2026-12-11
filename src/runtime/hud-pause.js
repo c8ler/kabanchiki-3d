@@ -1,5 +1,5 @@
 import {nextCameraView,cameraViewLabel,cameraViewName} from '../camera-views.js?v=242';
-import {startFreePlay, leaveFreePlay, inFreeVillage, changeFreeVillageClimate, useVillageFurniture, syncFreePlayMenu} from './free-play.js?v=245';
+import {startFreePlay, leaveFreePlay, inFreeVillage, changeFreeVillageClimate, useVillageFurniture, syncFreePlayMenu} from './free-play.js?v=247';
 import {bonusArena} from './boss-encounter.js?v=245';
 import { stormClock } from "../tornado-rules.js?v=222";
 import { briefNotice } from "../adventure-hud.js?v=222";
@@ -34,7 +34,7 @@ function togglePause(){if(runtime.cinematicRunning)return;if(runtime.secretMenuO
 
 runtime.$('startFree').onclick=()=>startFreePlay(runtime);
 runtime.$('endFree').onclick=()=>startFreePlay(runtime);
-runtime.$('freeTime').onchange=runtime.$('freeSeason').onchange=runtime.$('freeWeather').onchange=()=>changeFreeVillageClimate(runtime);
+runtime.$('freeTime').onchange=runtime.$('freeSeason').onchange=runtime.$('freeWeather').onchange=event=>changeFreeVillageClimate(runtime,event.currentTarget.id);
 runtime.$('villageUse').onclick=()=>useVillageFurniture(runtime);
 runtime.$('villageExtra').onclick=()=>useVillageFurniture(runtime,true);
 runtime.$('leaveFree').onclick=()=>leaveFreePlay(runtime);
