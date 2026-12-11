@@ -1,4 +1,4 @@
-import { installGameInformation } from "../game-information.js?v=238";
+import { installGameInformation } from "../game-information.js?v=239";
 import { cinematicScore } from "../music-player.js?v=222";
 
 // Owns 1 bindings. See docs/architecture.md for startup order.
