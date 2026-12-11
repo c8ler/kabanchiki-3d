@@ -1,4 +1,4 @@
-import {statDate} from '../stat-dates.js?v=236';
+import {statDate} from '../stat-dates.js?v=237';
 import {leaderboardRequest,leaderboardError} from '../leaderboard-client.js?v=222';
 import { AdventureHud } from "../adventure-hud.js?v=222";
 
@@ -13,8 +13,7 @@ function statsTable(headers,rows){
 }
 
 function dateCell(value,legacy){
- const {date,time}=statDate(value,legacy);
- return '<span class="statsDate">'+date+'</span>'+(time?'<small>'+time+'</small>':'');
+ return '<span class="statsDate">'+statDate(value,legacy)+'</span>';
 }
 
 function localStatsHtml(){
