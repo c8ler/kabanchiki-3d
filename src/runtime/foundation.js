@@ -1,4 +1,5 @@
-import {inFreeVillage} from './free-play.js?v=235';
+import {cameraViewLabel} from '../camera-views.js?v=241';
+import {inFreeVillage} from './free-play.js?v=241';
 import { CampaignProgress } from "../campaign-progress.js?v=234";
 import { DismountLatch } from "../mount-transition.js?v=222";
 import { installMenuViewport } from "../menu-viewport.js?v=222";
@@ -61,7 +62,7 @@ window.__gameLoadProgress?.(84);
 
 /* init:let */ __loadFinished = false;
 
-/* init:const */ GAME_VERSION = 'v240';
+/* init:const */ GAME_VERSION = 'v241';
 
 /* init:const */ campaignProgress = new CampaignProgress(window.localStorage);
 
@@ -110,7 +111,7 @@ if(mobile){$('message').textContent='🕹️ Джойстик — идти · п
 /* init:let */ stickPointer = null;
 /* init:let */ stick = {x:0,y:0};
 
-$('camera').textContent=`📷 Вид ${camMode+1}/10`;
+$('camera').textContent=cameraViewLabel(camMode);
 
 /* init:const */ __autoParams = new URLSearchParams(location.search);
 /* init:const */ __autoTest = __autoParams.get('autotest')==='1';

@@ -1,4 +1,4 @@
-import {freePlay, startFreePlay, VILLAGE_LEVEL, syncFreePlayMenu, inFreeVillage, leaveVillage, switchFreeRainbow} from './free-play.js?v=235';
+import {freePlay, startFreePlay, VILLAGE_LEVEL, syncFreePlayMenu, inFreeVillage, leaveVillage, switchFreeRainbow} from './free-play.js?v=241';
 import {bonusArena, resetBossEncounter} from './boss-encounter.js?v=232';
 import {captureSceneResources,disposeDetachedResources,removeSceneObject} from '../scene-resources.js?v=231';
 import * as THREE from '../../vendor/three/three.module.min.js';

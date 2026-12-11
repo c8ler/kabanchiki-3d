@@ -1,6 +1,8 @@
+import {villageFloorHeight} from './village-content.js?v=241';
 import {PetRivalry} from './pet-rivalry.js?v=222';
-import {createDog,DogCompanion} from './companion-dog.js?v=222';
+import {createDog,DogCompanion} from './companion-dog.js?v=241';
 import * as T from '../vendor/three/three.module.min.js';
+const villageWindow=new T.MeshPhongMaterial({color:0xbce7ed,transparent:true,opacity:.27,depthWrite:false,shininess:85});
 export const PROP_FOOTPRINTS={flower:[.6,.6],house:[4.8,4.8],wall:[3,.25],floor:[3,3],roof:[3.5,3.5],block:[1,1],bed:[1.6,2.2],chair:[.7,.7],table:[1.8,1.2],standingLamp:[.5,.5],wardrobe:[1.5,.7],stove:[1.2,1.2],palm:[.7,.7]};
 export class CraftWorld{
  constructor(scene,materials,builders){this.scene=scene;this.materials=materials;this.builders=builders;this.rivalry=new PetRivalry();this.petPair=null;this.petPreparedAt=-1;this.items=[];this.stock={};this.selected='';this.epoch=0}
@@ -19,38 +21,49 @@ export class CraftWorld{
  else if(kind==='snail'){box(m.gold,0,.1,0,.25,.15,.6,false,false);const shell=new T.Mesh(new T.SphereGeometry(.24,8,6),m.wood);shell.position.y=.3;g.add(shell);for(const a of [-1,1]){box(m.gold,a*.1,.27,.26,.04,.25,.04,false,false);box(m.black,a*.1,.4,.26,.06,.05,.05,false,false)}living=true}
  else if(kind==='house'){
   const style={stone:m.stone,cream:m.white,blue:m.shirt,wood:m.wood}[design.style]||m.wood;
-  const wallY=design.upper?2.45:0;
-  box(m.wood,0,.08,0,4.8,.16,4.8,false);
-  box(style,-1.7,1.4,2.3,1.4,2.6,.2);
-  box(style,1.7,1.4,2.3,1.4,2.6,.2);
-  box(style,0,1.4,-2.3,4.8,2.6,.2);
-  for(const side of [-1,1])box(style,side*2.3,1.4,0,.2,2.6,4.6);
-  if(design.upper){
-   box(m.wood,0,2.81,0,4.8,.34,4.8);
-   for(const side of [-1,1]){
-    box(style,0,4.07,side*2.3,4.8,2.2,.2);
-    box(style,side*2.3,4.07,0,.2,2.2,4.6);
+  const floors=design.floors??(design.upper?2:1), width=design.width??4.8,depth=design.depth??4.8;
+  const front=depth/2-.1,side=width/2-.1;
+  box(m.wood,0,.08,0,width,.16,depth,false);
+  const pier=(x,y,w)=>{
+   if(!villageFixture){box(style,x,y+1.4,front,w,2.6,.2);return;}
+   const opening=Math.min(.88,w-.18),trim=(w-opening)/2;
+   box(style,x,y+.55,front,w,.9,.2);
+   box(style,x,y+2.32,front,w,.76,.2);
+   for(const direction of [-1,1])box(style,x+direction*(opening/2+trim/2),y+1.47,front,trim,.94,.2);
+   box(villageWindow,x,y+1.47,front,opening,.94,.045,true,false);
+   box(m.wood,x,y+1,front+.105,opening+.06,.055,.16,false,false);
+   box(m.wood,x,y+1.94,front+.105,opening+.06,.055,.16,false,false);
+   box(m.wood,x,y+1.47,front+.105,.056,.94,.10,false,false);
+  };
+  for(let floor=0;floor<floors;floor++){
+   const height=floor===0?0:villageFloorHeight(floor)-.1;
+   // Recess the floor edge so it cannot flicker against the exterior walls.
+   if(floor>0)box(m.wood,0,villageFloorHeight(floor)-.17,0,width-.08,.34,depth-.08);
+   const pierWidth=width/2-1;
+   for(const direction of [-1,1]){
+    pier(direction*(1+pierWidth/2),height,pierWidth);
+    box(style,direction*side,height+1.4,0,.2,2.6,depth-.2);
    }
-   for(let i=0;i<8;i++)box(m.wood,1.55,.18+(i+1)*.34,.73-i*.23,1,.16,.29,false,false);
+   box(style,0,height+1.4,-front,width,2.6,.2);
+   if(floor===0)box(style,0,2.58,front,2,.25,.20);
+   else box(style,0,height+1.4,front,2,2.6,.2);
+   if(floor+1<floors)for(let i=0;i<8;i++){
+    box(m.wood,side-.75,villageFloorHeight(floor)+(i+1)*.33,.81-i*.25,1.05,.14,.29,false,false);
+   }
   }
-  box(m.roof,0,2.9+wallY,0,5.2,.26,5.2);
+  const roofY=floors===1?2.9:villageFloorHeight(floors-1)+2.71;
+  box(m.roof,0,roofY,0,width+.4,.26,depth+.4);
   if(villageFixture){
-   const glass=design.style==='blue'?m.gold:m.shirt;
-   for(const floor of design.upper?[0,2.65]:[0])for(const x of [-1.64,1.64]){
-    box(m.wood,x,1.55+floor,2.43,.88,.86,.06,false,false);
-    box(glass,x,1.55+floor,2.48,.69,.67,.04,false,false);
-    box(m.wood,x,1.55+floor,2.51,.055,.67,.025,false,false);
-   }
-   const peak=design.style==='stone'?.62:1.04,roof=new T.Shape();
-   roof.moveTo(-2.59,0);roof.lineTo(0,peak);roof.lineTo(2.59,0);roof.closePath();
-   const gable=new T.Mesh(new T.ExtrudeGeometry(roof,{depth:5.16,bevelEnabled:false}),m.roof);
-   gable.position.set(0,3.015+wallY,-2.58);g.add(gable);
+   const peak=design.style==='stone'?.76:1.04,roof=new T.Shape(),edge=width/2+.19;
+   roof.moveTo(-edge,0);roof.lineTo(0,peak);roof.lineTo(edge,0);roof.closePath();
+   const gable=new T.Mesh(new T.ExtrudeGeometry(roof,{depth:depth+.36,bevelEnabled:false}),m.roof);
+   gable.position.set(0,roofY+.125,-depth/2-.18);g.add(gable);
    if(design.heat){
-    box(m.stone,1.35,3.42+wallY,-1.46,.65,1.42,.61,false,false);
-    box(m.stone,1.35,4.15+wallY,-1.46,.83,.15,.78,false,false);
+    box(m.stone,side-.97,roofY+.54,-1.46,.65,1.42,.61,false,false);
+    box(m.stone,side-.97,roofY+1.27,-1.46,.83,.15,.78,false,false);
    }
   }
-  const hinge=new T.Group();hinge.position.set(-1,.16,2.42);g.add(hinge);
+  const hinge=new T.Group();hinge.position.set(-1,.16,front+.12);g.add(hinge);
   const slab=new T.Mesh(new T.BoxGeometry(2,2.3,.12),m.wood);slab.position.set(1,1.15,0);hinge.add(slab);
   const knob=new T.Mesh(new T.SphereGeometry(.065,6,4),m.gold);knob.position.set(1.72,1.15,.11);hinge.add(knob);
   doorRig={hinge,slab,closed:true};

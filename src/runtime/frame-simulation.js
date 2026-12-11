@@ -1,4 +1,4 @@
-import {freePlay, updateVillageFurniture} from './free-play.js?v=235';
+import {freePlay, updateVillageFurniture} from './free-play.js?v=241';
 import {bossPhaseRules} from '../boss-phases.js?v=232';
 import {bonusArena, hitEncounterBoss, moveChargingBoss, updateBossRageScene, updateMeteorArena} from './boss-encounter.js?v=232';
 import { sweptClear } from '../friend-trail.js?v=229';
