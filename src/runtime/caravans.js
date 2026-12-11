@@ -16,7 +16,7 @@ export function createModule(runtime){
   if(Math.abs(x)>37||Math.abs(z)>37||(runtime.waterAt(x,z)?.depth||0)>.12)return true;
   return actorBlocked(x,z,2.6);
  }
- function caravanActors(){return caravan&&visual?.root.visible&&runtime.level===CARAVAN_LEVEL?visual.actors.filter(a=>a.g.visible):[]}
+ function caravanActors(){return caravan&&visual?.root.visible&&runtime.level===visit?visual.actors.filter(a=>a.g.visible):[]}
  function resetCaravan(level=runtime.level){caravan=null;visual?.hide();visit=level;spawnClock=0;attempted=false;lootTaken=new Set();openedAt=0;hurtClock=0;runtime.$('caravanAction').hidden=true;runtime.$('caravanHint').hidden=true}
  function spawnCaravan(){
   if(!runtime.cheatSession.active||caravan||!runtime.creatureRoom(CARAVAN_ACTORS))return false;
