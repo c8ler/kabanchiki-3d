@@ -1,4 +1,4 @@
-import {bonusArena} from './boss-encounter.js?v=232';
+import {bonusArena} from './boss-encounter.js?v=245';
 import {METEOR_IMPACT} from '../boss-phases.js?v=232';
 import {remainingExitTasks} from "../exit-hints.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";

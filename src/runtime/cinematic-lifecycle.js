@@ -1,5 +1,5 @@
-import {freePlay, syncFreePlayMenu} from './free-play.js?v=244';
-import {bonusArena} from './boss-encounter.js?v=232';
+import {freePlay, syncFreePlayMenu} from './free-play.js?v=245';
+import {bonusArena} from './boss-encounter.js?v=245';
 import {IntroSequence,INTRO_STORY,fillControls} from '../intro-sequence.js?v=224';
 import {familyDialogue,DialogueCursor} from '../family-dialogue.js?v=226';
 import {leaderboardRequest,leaderboardError} from '../leaderboard-client.js?v=222';

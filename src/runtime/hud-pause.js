@@ -1,6 +1,6 @@
 import {nextCameraView,cameraViewLabel,cameraViewName} from '../camera-views.js?v=242';
-import {startFreePlay, leaveFreePlay, inFreeVillage, changeFreeVillageClimate, useVillageFurniture, syncFreePlayMenu} from './free-play.js?v=244';
-import {bonusArena} from './boss-encounter.js?v=232';
+import {startFreePlay, leaveFreePlay, inFreeVillage, changeFreeVillageClimate, useVillageFurniture, syncFreePlayMenu} from './free-play.js?v=245';
+import {bonusArena} from './boss-encounter.js?v=245';
 import { stormClock } from "../tornado-rules.js?v=222";
 import { briefNotice } from "../adventure-hud.js?v=222";
 import { parseCheatCode } from "../cheat-codes.js?v=235";

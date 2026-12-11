@@ -1,3 +1,4 @@
+import {villagePond} from '../village-content.js?v=245';
 import { BlastTerrain } from "../blast-terrain.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { riverCenterAt, riverDepthAt, lakeInletCenterAt, lakeInletHalfWidthAt, lakeInletDepthAt, WorldSurface, lakePointAt, lakeDepth } from "../world-surface.js?v=222";
@@ -14,7 +15,21 @@ function deformLakeDisk(geometry){const p=geometry.attributes.position;for(let i
 
 function lakeSurfaceGeometry(bed=false){const vertices=[],indices=[],segments=80,rings=16;for(let j=0;j<=rings;j++)for(let i=0;i<=segments;i++){const p=lakePointAt(i/segments*Math.PI*2,13.6*j/rings);vertices.push(p.x+18,bed?-Math.max(lakeDepth(p.x,p.z),lakeInletDepthAt(p.x,p.z))+.022:0,p.z+17);if(j<rings&&i<segments){const a=j*(segments+1)+i,b=a+segments+1;indices.push(a,b,a+1,a+1,b,b+1)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(vertices.flatMap((v,i)=>i%3===0?[v*.15,vertices[i+2]*.15]:[]),2));g.setIndex(indices);g.computeVertexNormals();return g}
 
-function updateAquaticLife(dt,now){for(const f of aquaticFish){if(f.level!==runtime.level)continue;f.phase+=dt*f.speed;let x,z,nx,nz;if(runtime.level===2&&f.tributary){f.x+=dt*1.1;if(f.x<-45||f.x>-27)f.x=-45;x=f.x;z=lakeInletCenterAt(x)+Math.sin(f.phase)*1.4;nx=x+.2;nz=lakeInletCenterAt(nx)+Math.sin(f.phase+.01)*1.4}else if(runtime.level===2){const p=lakePointAt(f.phase,f.radius),n=lakePointAt(f.phase+.02,f.radius);x=p.x;z=p.z;nx=n.x;nz=n.z}else{f.x+=dt*(1.0+(f.radius-5)*.15);if(f.x>42)f.x=-42;x=f.x;z=riverCenterAt(x)+Math.sin(f.phase)*1.4;nx=x+.2;nz=riverCenterAt(nx)+Math.sin(f.phase+.01)*1.4}const d=runtime.level===2?Math.max(lakeDepth(x,z),lakeInletDepthAt(x,z)):riverDepthAt(x,z);f.g.position.set(x,-Math.min(.72,d*.58),z);f.wetVisible=d>.25;f.g.visible=f.wetVisible;f.g.rotation.y=Math.atan2(nx-x,nz-z);f.tail.rotation.z=Math.sin(now*.012+f.phase)*.22}for(const w of aquaticWeeds)if(w.level===runtime.level)w.g.rotation.z=Math.sin(now*.0015+w.phase)*.13}
+function updateAquaticLife(dt,now){
+ aquaticRoots[8].visible=runtime.level===8&&runtime.started&&!runtime.cinematicRunning&&runtime.currentSeason!=='winter';
+ for(const f of aquaticFish){if(f.level!==runtime.level)continue;f.phase+=dt*f.speed;
+ if(f.level===8){
+  const radius=f.radius,angle=f.phase;
+  const x=villagePond.x+Math.cos(angle)*villagePond.rx*radius;
+  const z=villagePond.z+Math.sin(angle)*villagePond.rz*radius;
+  f.wetVisible=aquaticRoots[8].visible;
+  f.g.visible=f.wetVisible;
+  f.g.position.set(x,villagePond.y-.21+Math.sin(angle*2)*.045,z);
+  f.g.rotation.y=Math.atan2(-Math.sin(angle)*villagePond.rx,Math.cos(angle)*villagePond.rz);
+  f.tail.rotation.y=Math.sin(now*.012+angle)*.24;
+  continue;
+ }
+ let x,z,nx,nz;if(runtime.level===2&&f.tributary){f.x+=dt*1.1;if(f.x<-45||f.x>-27)f.x=-45;x=f.x;z=lakeInletCenterAt(x)+Math.sin(f.phase)*1.4;nx=x+.2;nz=lakeInletCenterAt(nx)+Math.sin(f.phase+.01)*1.4}else if(runtime.level===2){const p=lakePointAt(f.phase,f.radius),n=lakePointAt(f.phase+.02,f.radius);x=p.x;z=p.z;nx=n.x;nz=n.z}else{f.x+=dt*(1.0+(f.radius-5)*.15);if(f.x>42)f.x=-42;x=f.x;z=riverCenterAt(x)+Math.sin(f.phase)*1.4;nx=x+.2;nz=riverCenterAt(nx)+Math.sin(f.phase+.01)*1.4}const d=runtime.level===2?Math.max(lakeDepth(x,z),lakeInletDepthAt(x,z)):riverDepthAt(x,z);f.g.position.set(x,-Math.min(.72,d*.58),z);f.wetVisible=d>.25;f.g.visible=f.wetVisible;f.g.rotation.y=Math.atan2(nx-x,nz-z);f.tail.rotation.z=Math.sin(now*.012+f.phase)*.22}for(const w of aquaticWeeds)if(w.level===runtime.level)w.g.rotation.z=Math.sin(now*.0015+w.phase)*.13}
  return {
   bindings:{
 "tributaryGeometry":{get:()=>tributaryGeometry},
@@ -222,18 +237,20 @@ riverVisual.add(riverBed);
 
 riverMat.side=THREE.DoubleSide;
 
-/* init:const */ aquaticRoots = {2:new THREE.Group(),4:new THREE.Group()};
+/* init:const */ aquaticRoots = {2:new THREE.Group(),4:new THREE.Group(),8:new THREE.Group()};
 /* init:const */ aquaticFish = [];
 /* init:const */ aquaticWeeds = [];
 
 runtime.lakeVisual.add(aquaticRoots[2]);
 
 riverVisual.add(aquaticRoots[4]);
+aquaticRoots[8].visible=false;
+runtime.scene.add(aquaticRoots[8]);
 
-runtime.visualOnly(()=>{for(const lv of [2,4]){
+runtime.visualOnly(()=>{for(const lv of [2,4,8]){
  const root=aquaticRoots[lv],weedMat=new THREE.MeshLambertMaterial({color:0x427b5b,side:THREE.DoubleSide});
- for(let i=0;i<(runtime.mobile?35:65);i++){let x,z;if(lv===2){if(i<16){x=runtime.rand(-45,-30);z=lakeInletCenterAt(x)+runtime.rand(-2.7,2.7)}else{const p=lakePointAt(i*2.39996,runtime.rand(5,11.7));x=p.x;z=p.z}}else{x=runtime.rand(-41,41);z=riverCenterAt(x)+runtime.rand(-3,3)}const depth=lv===2?Math.max(lakeDepth(x,z),lakeInletDepthAt(x,z)):riverDepthAt(x,z);if(depth<.4)continue;const plant=new THREE.Group();plant.position.set(x,-depth+.055,z);for(let j=0;j<3;j++){const height=Math.min(depth*.7,runtime.rand(.45,1.15)),leaf=new THREE.Mesh(new THREE.PlaneGeometry(.12,height,1,3),weedMat);leaf.position.set((j-1)*.11,height/2,0);leaf.rotation.y=j*1.2;plant.add(leaf)}root.add(plant);aquaticWeeds.push({g:plant,level:lv,phase:i*.7})}
- for(let i=0;i<(runtime.mobile?7:14);i++){const g=new THREE.Group(),bodyMat=new THREE.MeshLambertMaterial({color:[0xdcaa67,0xa6cfbd,0x839fbc][i%3]}),body=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),bodyMat);body.scale.set(.7,1,2.0);g.add(body);const tail=new THREE.Mesh(new THREE.ConeGeometry(.15,.28,3),bodyMat);tail.position.z=-.36;tail.rotation.x=-Math.PI/2;g.add(tail);for(const sx of [-1,1])runtime.sphere(g,runtime.mats.black,sx*.11,.05,.19,.025);root.add(g);aquaticFish.push({g,tail,level:lv,tributary:lv===2&&i<4,phase:i*1.9,speed:runtime.rand(.12,.23),radius:runtime.rand(5.5,9.8),x:runtime.rand(-40,40)})}
+ if(lv!==8)for(let i=0;i<(runtime.mobile?35:65);i++){let x,z;if(lv===2){if(i<16){x=runtime.rand(-45,-30);z=lakeInletCenterAt(x)+runtime.rand(-2.7,2.7)}else{const p=lakePointAt(i*2.39996,runtime.rand(5,11.7));x=p.x;z=p.z}}else{x=runtime.rand(-41,41);z=riverCenterAt(x)+runtime.rand(-3,3)}const depth=lv===2?Math.max(lakeDepth(x,z),lakeInletDepthAt(x,z)):riverDepthAt(x,z);if(depth<.4)continue;const plant=new THREE.Group();plant.position.set(x,-depth+.055,z);for(let j=0;j<3;j++){const height=Math.min(depth*.7,runtime.rand(.45,1.15)),leaf=new THREE.Mesh(new THREE.PlaneGeometry(.12,height,1,3),weedMat);leaf.position.set((j-1)*.11,height/2,0);leaf.rotation.y=j*1.2;plant.add(leaf)}root.add(plant);aquaticWeeds.push({g:plant,level:lv,phase:i*.7})}
+ for(let i=0;i<(lv===8?4:runtime.mobile?7:14);i++){const g=new THREE.Group(),bodyMat=new THREE.MeshLambertMaterial({color:[0xdcaa67,0xa6cfbd,0x839fbc][i%3]}),body=new THREE.Mesh(new THREE.SphereGeometry(.16,8,6),bodyMat);body.scale.set(.7,1,2.0);g.add(body);const tail=new THREE.Mesh(new THREE.ConeGeometry(.15,.28,3),bodyMat);tail.position.z=-.36;tail.rotation.x=-Math.PI/2;g.add(tail);for(const sx of [-1,1])runtime.sphere(g,runtime.mats.black,sx*.11,.05,.19,.025);root.add(g);aquaticFish.push({g,tail,level:lv,tributary:lv===2&&i<4,phase:i*1.9,speed:runtime.rand(.12,.23),radius:lv===8?.35+i*.14:runtime.rand(5.5,9.8),x:runtime.rand(-40,40)})}
 }});
 
 

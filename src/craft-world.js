@@ -1,4 +1,4 @@
-import {villageFloorHeight,villageStoveX} from './village-content.js?v=244';
+import {villageFloorHeight,villageStoveX,villageStoveZ} from './village-content.js?v=245';
 import {PetRivalry} from './pet-rivalry.js?v=222';
 import {createDog,DogCompanion} from './companion-dog.js?v=241';
 import * as T from '../vendor/three/three.module.min.js';
@@ -23,6 +23,7 @@ export class CraftWorld{
   const style={stone:m.stone,cream:m.white,blue:m.shirt,wood:m.wood}[design.style]||m.wood;
   const floors=design.floors??(design.upper?2:1), width=design.width??4.8,depth=design.depth??4.8;
   const front=depth/2-.1,side=width/2-.1;
+  if(villageFixture)g.userData.villageInterior={width,depth,height:villageFloorHeight(floors-1)+2.6};
   const baseFloor=box(m.wood,0,.08,0,width,.16,depth,false);
   baseFloor.userData.solidInterior=villageFixture;
   baseFloor.userData.villageFloor=villageFixture;
@@ -73,12 +74,25 @@ export class CraftWorld{
    if(floor+1<floors){
     const bottom=villageFloorHeight(floor),top=villageFloorHeight(floor+1),count=12;
     const direction=floor%2?-1:1,run=3.12/count;
+    const stairX=side-.73-(floor%2?1.48:0);
     for(let i=0;i<count;i++){
      const y=bottom+(top-bottom)*(i+1)/count-(i===count-1?.026:0),z=direction*(1.56-run*(i+.5));
-     const step=box(m.wood,side-.73-(floor%2?1.48:0),y-.08,z,1.2,.16,run+.026,false);
+     const step=box(m.wood,stairX,y-.08,z,1.2,.16,run+.026,false);
      step.userData.solidInterior=villageFixture;
      step.userData.villageFloor=villageFixture;
      steps.push(step);
+    }
+    const rise=top-bottom,length=Math.hypot(run*count,rise);
+    for(const edge of floor%2?[-1,1]:[-1]){
+     const x=stairX+edge*.65;
+     for(let i=3;i<count-1;i+=2){
+      const y=bottom+rise*i/count,z=direction*(1.56-run*i);
+      const post=box(m.wood,x,y+.31,z,.095,.85,.095,true,false);
+      post.userData.solidInterior=true;
+     }
+     const rail=box(m.wood,x,(bottom+top)/2+.78,0,.13,.12,length,false,false);
+     rail.rotation.x=direction*Math.atan2(rise,run*count);
+     rail.userData.solidInterior=true;
     }
    }
   }
@@ -90,8 +104,10 @@ export class CraftWorld{
    const gable=new T.Mesh(new T.ExtrudeGeometry(roof,{depth:depth+.36,bevelEnabled:false}),m.roof);
    gable.position.set(0,roofY+.125,-depth/2-.18);g.add(gable);
    if(design.heat){
-    box(m.stone,villageStoveX(design),roofY+.54,-1.46,.65,1.42,.61,false,false);
-    box(m.stone,villageStoveX(design),roofY+1.27,-1.46,.83,.15,.78,false,false);
+    const x=villageStoveX(design),bottom=villageFloorHeight(0)+1.2,top=roofY+1.27;
+    const chimney=box(m.stone,x,(bottom+top)/2,villageStoveZ,.54,top-bottom,.54,true,false);
+    chimney.userData.solidInterior=true;
+    box(m.stone,x,top,villageStoveZ,.72,.15,.72,false,false);
    }
   }
   const hinge=new T.Group();hinge.position.set(-1,.16,front+.12);g.add(hinge);
@@ -127,7 +143,7 @@ export class CraftWorld{
   for(const [x,y,mat] of [[-.19,.94,m.red],[.17,.92,m.leaf],[0,1.53,m.gold]]){const food=new T.Mesh(new T.SphereGeometry(.12,7,5),mat);food.position.set(x,y,.51);g.add(food)}
   fridge={hinge,open:false};
  }
- else if(kind==='stove'){box(m.stone,0,.6,0,1.2,1.2,1.2);box(m.black,0,.45,.62,.8,.6,.04,false,false);stoveGlow=box(m.gold,0,.4,.65,.5,.3,.02,false,false);if(villageFixture)stoveGlow.visible=false;box(m.stone,.3,1.8,-.3,.35,1.6,.35);light=preview?new T.PointLight(0,0):this.builders.light();light.position.set(0,.5,1);g.add(light)}
+ else if(kind==='stove'){box(m.stone,0,.6,0,1.2,1.2,1.2);box(m.black,0,.45,.62,.8,.6,.04,false,false);stoveGlow=box(m.gold,0,.4,.65,.5,.3,.02,false,false);if(villageFixture)stoveGlow.visible=false;if(!villageFixture)box(m.stone,.3,1.8,-.3,.35,1.6,.35);light=preview?new T.PointLight(0,0):this.builders.light();light.position.set(0,.5,1);g.add(light)}
  else if(kind==='villageTree'){
   box(m.wood,0,1.4,0,.45,2.8,.45);
   for(const [x,y,z,scale] of [[0,2.85,0,2.9],[-.66,3.35,.2,2.25],[.5,3.55,-.33,2]])box(y>3?m.leaf2:m.leaf,x,y,z,scale,1.2,scale*.86,false,false);

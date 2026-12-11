@@ -1,5 +1,6 @@
 import * as THREE from '../../vendor/three/three.module.min.js';
 import {bossPhase, bossPhaseRules, METEOR_IMPACT, METEOR_AFTERMATH} from '../boss-phases.js?v=232';
+import {boxObstacleShape} from '../exit-collisions.js?v=245';
 import {removeSceneObject} from '../scene-resources.js?v=231';
 
 const arenas = new WeakMap();
@@ -34,6 +35,7 @@ export function makeMeteorArena(runtime, boss) {
  effects.visible = false;
  const basalt = new THREE.MeshStandardMaterial({color: 0x695a65});
  const rune = new THREE.MeshBasicMaterial({color: 0xffae65});
+ const obstacles = [];
  for (let i = 0; i < 10; i++) {
   const angle = (i + .5) * Math.PI / 5;
   const x = Math.sin(angle) * 28, z = -3 + Math.cos(angle) * 28;
@@ -41,38 +43,37 @@ export function makeMeteorArena(runtime, boss) {
   const marker = new THREE.Group();
   marker.position.set(x, y, z);
   marker.rotation.y = angle + .2;
-  runtime.block(marker, basalt, 0, .6, 0, 1.15, 1.7, 1);
-  runtime.block(marker, basalt, 0, 1.55, 0, .82, .35, .76).rotation.y = .3;
+  const base = runtime.block(marker, basalt, 0, .6, 0, 1.15, 1.7, 1);
+  const cap = runtime.block(marker, basalt, 0, 1.55, 0, .82, .35, .76);
+  cap.rotation.y = .3;
   runtime.block(marker, rune, 0, 1.1, -.51, .17, .65, .025);
   root.add(marker);
+  marker.updateWorldMatrix(true, true);
+  for(const stone of [base,cap]){
+   stone.geometry.computeBoundingBox();
+   obstacles.push(boxObstacleShape(stone.geometry.boundingBox,stone.matrixWorld,marker));
+  }
  }
  runtime.scene.add(root);
  runtime.roadSurface.visible = runtime.roadEdge.visible = false;
  runtime.ground.material.color.set(0xa6a27d);
- arenas.set(runtime, {root, effects, meteor, fire, dust, warned: false, hit: false, matrix: new THREE.Matrix4()});
+ arenas.set(runtime, {root, effects, meteor, fire, dust, obstacles, warned: false, hit: false, matrix: new THREE.Matrix4()});
 
  // Keep the existing boss collision and animation rig beneath the cat model.
  for (const mesh of boss.b.children) mesh.visible = false;
- const fur = new THREE.MeshStandardMaterial({color: 0x49334e});
- const muzzle = new THREE.MeshStandardMaterial({color: 0xba849a});
- const claws = new THREE.MeshStandardMaterial({color: 0xe7d2af});
- const cat = new THREE.Group();
- boss.b.add(cat);
- runtime.block(cat, fur, 0, .83, -.28, 1.42, 1.12, 1.85);
- runtime.block(cat, fur, 0, 1.23, .79, 1.52, 1.15, 1.03);
- runtime.block(cat, muzzle, 0, .96, 1.39, .87, .4, .27);
- runtime.block(cat, fur, 0, 1.03, 1.55, .28, .18, .16);
- for (const side of [-1, 1]) {
-  const x = side * .56;
-  const ear = new THREE.Mesh(new THREE.ConeGeometry(.32, .68, 4), fur);
-  ear.position.set(x, 1.98, .86);
-  ear.rotation.z = -side * .19;
-  cat.add(ear);
-  runtime.block(cat, claws, x * .87, .82, 1.53, .13, .29, .13);
-  for (const z of [-.88, .68]) runtime.block(cat, fur, x, .29, z, .48, .62, .55);
+ const cat = runtime.catLife.model(0, boss.b).g;
+ cat.scale.setScalar(2.15);
+ const glyph = new THREE.MeshBasicMaterial({color: 0xffae65});
+ const runeStroke = (x,y,z,width,height,depth) => runtime.block(cat,glyph,x,y,z,width,height,depth);
+ runeStroke(0,.775,.585,.014,.1,.009);
+ for(const side of [-1,1]){
+  runeStroke(side*.021,.794,.585,.014,.06,.009).rotation.z=side*.65;
+  const x=side*.192;
+  runeStroke(x,.41,-.09,.009,.18,.015);
+  runeStroke(x,.46,-.05,.009,.102,.015).rotation.x=.85;
+  runeStroke(x,.36,-.05,.009,.102,.015).rotation.x=-.85;
+  runeStroke(x,.41,.095,.009,.075,.015).rotation.x=.72;
  }
- const tail = runtime.block(cat, fur, 0, 1.03, -1.42, .24, .26, .9);
- tail.rotation.x = .55;
  boss.g.scale.setScalar(3.2);
 }
 

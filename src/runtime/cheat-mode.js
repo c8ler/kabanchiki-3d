@@ -1,5 +1,5 @@
-import {freePlay, leaveFreePlay, inFreeVillage} from './free-play.js?v=244';
-import {bonusArena} from './boss-encounter.js?v=232';
+import {freePlay, leaveFreePlay, inFreeVillage} from './free-play.js?v=245';
+import {bonusArena} from './boss-encounter.js?v=245';
 import {removeSceneObject} from '../scene-resources.js?v=231';
 import {CheatSession} from '../cheat-session.js?v=222';
 export function createModule(runtime){
