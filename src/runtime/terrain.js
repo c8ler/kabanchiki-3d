@@ -1,4 +1,4 @@
-import {villagePond, villagePondRadius, villagePondDepth} from '../village-content.js?v=235';
+import {villagePond, villagePondRadius, villagePondDepth, villageElevation} from '../village-content.js?v=241';
 import {islandHeight,islandDepth} from '../creative-island.js?v=222';
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { riverCenterAt, riverDepthAt, lakeInletCenterAt, lakeInletDepthAt, rainFillLimit, rainFillRate, WorldSurface, lakeRadiusAt, lakeDepth, roadCenterAt, roadHalfWidthAt } from "../world-surface.js?v=222";
@@ -7,7 +7,7 @@ import { openingStreamDepth } from "../opening-adventure.js?v=222";
 // Owns 9 bindings. See docs/architecture.md for startup order.
 export function createModule(runtime){
 
-function terrainHeightAt(x,z){let height=runtime.level===7?islandHeight(x,z):runtime.worldSurface.height(x,z);if(runtime.level===8){const edge=Math.max(0,Math.min(1,(villagePondRadius(x,z)-1)/.32));height=villagePond.y+(height-villagePond.y)*edge}if(runtime.currentSeason!=='winter')for(const p of runtime.puddleObjects){if(!p.visible)continue;const r=Math.hypot(x-p.position.x,z-p.position.z)/Math.max(.01,p.scale.x);if(r<1.2){const k=Math.max(0,Math.min(1,(1.2-r)/.2));height=Math.min(height,height+(p.userData.baseY+.018-height)*k)}}if(runtime.currentSeason==='winter')for(const d of runtime.winterDrifts){const r=Math.hypot(x-d.x,z-d.z)/d.r;if(r<1)height+=d.height*Math.sqrt(1-r*r)}return height-runtime.blastTerrain.depression(runtime.level,x,z)}
+function terrainHeightAt(x,z){let height=runtime.level===7?islandHeight(x,z):runtime.worldSurface.height(x,z);if(runtime.level===8){height=villageElevation(x,z);const edge=Math.max(0,Math.min(1,(villagePondRadius(x,z)-1)/.58));height=villagePond.y+(height-villagePond.y)*edge}if(runtime.currentSeason!=='winter')for(const p of runtime.puddleObjects){if(!p.visible)continue;const r=Math.hypot(x-p.position.x,z-p.position.z)/Math.max(.01,p.scale.x);if(r<1.2){const k=Math.max(0,Math.min(1,(1.2-r)/.2));height=Math.min(height,height+(p.userData.baseY+.018-height)*k)}}if(runtime.currentSeason==='winter')for(const d of runtime.winterDrifts){const r=Math.hypot(x-d.x,z-d.z)/d.r;if(r<1)height+=d.height*Math.sqrt(1-r*r)}return height-runtime.blastTerrain.depression(runtime.level,x,z)}
 
 function groundSurfaceHeightAt(x,z){const depth=runtime.level===8?villagePondDepth(x,z):runtime.level===7?islandDepth(x,z):runtime.level===2?Math.max(lakeDepth(x,z),lakeInletDepthAt(x,z)):runtime.level===4?riverDepthAt(x,z):0;return terrainHeightAt(x,z)-depth-puddleDepthAt(x,z)}
 

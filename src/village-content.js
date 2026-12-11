@@ -8,7 +8,8 @@ export const villageHouses = [
  {x:8,z:0,turn:-1,style:'stone'},
  {x:21,z:3,turn:-1,style:'wood',upper:true,heat:true},
  {x:-18,z:16,turn:2,style:'wood'},
- {x:18,z:18,turn:2,style:'cream',heat:true}
+ {x:18,z:18,turn:2,style:'cream',heat:true},
+ {x:0,z:-19,turn:0,style:'stone',upper:true,floors:3,width:7.8,depth:6.4,heat:true}
 ];
 
 export const villageTimes = {
@@ -62,4 +63,27 @@ export function villagePondRadius(x,z) {
 export function villagePondDepth(x,z) {
  const radius=villagePondRadius(x,z);
  return radius<1?.85*(1-radius**3):0;
+}
+
+export function villageFloorHeight(floor){return floor===0?.16:2.98+(floor-1)*2.82}
+
+export function villageElevation(x,z){
+ const land=(x,z)=>2.25+1.55*Math.sin(x*.071+z*.035)+1.2*Math.sin(z*.09-x*.05)+.75*Math.cos(x*.12+z*.074);
+ const base=land(x,z);
+ let nearest=Infinity,pad=base;
+ for(const house of villageHouses){
+  const sideways=Math.abs(house.turn)%2===1;
+  const halfX=(sideways?(house.depth??4.8):(house.width??4.8))*.5;
+  const halfZ=(sideways?(house.width??4.8):(house.depth??4.8))*.5;
+  const distance=Math.hypot(Math.max(0,Math.abs(x-house.x)-halfX-.55),Math.max(0,Math.abs(z-house.z)-halfZ-.55));
+  if(distance>=nearest)continue;
+  nearest=distance;pad=land(house.x,house.z);
+ }
+ const blend=Math.min(1,nearest/4.5);
+ return pad+(base-pad)*blend*blend*(3-2*blend);
+}
+
+export const villageTrails = [[0,0,2.8,49],[0,9,47,2],[0,-9,45,2],[-24,0,2,47],[25,0,2,46]];
+export function villageTrailContains(x,z,margin=0){
+ return villageTrails.some(([cx,cz,width,length])=>Math.abs(x-cx)<width/2+margin&&Math.abs(z-cz)<length/2+margin);
 }

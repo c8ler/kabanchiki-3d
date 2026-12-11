@@ -1,4 +1,4 @@
-import {updateVillageActions} from './free-play.js?v=235';
+import {updateVillageActions} from './free-play.js?v=241';
 import {bonusArena, frameBossRageScene, frameMeteorImpact} from './boss-encounter.js?v=232';
 import {runStartup} from '../startup-sequence.js?v=227';
 import * as THREE from "../../vendor/three/three.module.min.js";

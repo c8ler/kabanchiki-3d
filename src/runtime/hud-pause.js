@@ -1,4 +1,5 @@
-import {startFreePlay, leaveFreePlay, inFreeVillage, changeFreeVillageClimate, useVillageFurniture, syncFreePlayMenu} from './free-play.js?v=235';
+import {nextCameraView,cameraViewLabel,cameraViewName} from '../camera-views.js?v=241';
+import {startFreePlay, leaveFreePlay, inFreeVillage, changeFreeVillageClimate, useVillageFurniture, syncFreePlayMenu} from './free-play.js?v=241';
 import {bonusArena} from './boss-encounter.js?v=232';
 import { stormClock } from "../tornado-rules.js?v=222";
 import { briefNotice } from "../adventure-hud.js?v=222";
@@ -44,7 +45,7 @@ runtime.$('difficultyBack').onclick=()=>{runtime.$('difficultyScreen').style.dis
 
 runtime.$('difficultyStart').onclick=()=>{try{if(!runtime.mobile)runtime.requestDesktopMouseLock();runtime.selectedDiff=Number(document.querySelector('input[name="diff3d"]:checked')?.value??2);runtime.life=runtime.diffCfg().playerHP;runtime.food=runtime.foodCapacity();runtime.friendHP=runtime.diffCfg().friendHP;runtime.$('difficultyScreen').style.display='none';runtime.resetNewRun();runtime.food=runtime.foodCapacity();runtime.applySeason();runtime.started=true;runtime.paused=false;runtime.startCampaignLevel()}catch(e){window.__showGameError('Ошибка запуска игры',e.stack||String(e))}};
 
-runtime.$('camera').onclick=()=>{runtime.camMode=(runtime.camMode+1)%10;runtime.first=runtime.camMode===9;if(runtime.first)runtime.pitch=0;runtime.$('camera').textContent=`📷 Вид ${runtime.camMode+1}/10`;runtime.$('cross').style.display='none';notice(['Высоко · далеко','Средне · далеко','Низко · близко','Очень высоко','За плечом','Низко · далеко','Сверху под углом','Близко · средне','Строго сверху · 90°','От первого лица · еда в руке'][runtime.camMode])};
+runtime.$('camera').onclick=()=>{runtime.camMode=nextCameraView(runtime.camMode);runtime.first=runtime.camMode===9;if(runtime.first)runtime.pitch=0;runtime.$('camera').textContent=cameraViewLabel(runtime.camMode);runtime.$('cross').style.display='none';notice(cameraViewName(runtime.camMode))};
 
 runtime.$('restart').onclick=()=>runtime.openDifficultyChoice('restart');
 

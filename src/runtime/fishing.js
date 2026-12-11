@@ -11,7 +11,7 @@ export function createModule(runtime){
 function stopFishing(){runtime.fishingRig.visible=runtime.fishingLine.visible=runtime.fishingFloat.visible=runtime.caughtFish.visible=false;fishingTarget=null;fishingTime=0;fishingIdle=0;fishingPrevious=null;fishingCatch=-1;fishingNextBite=10;runtime.boy.children[5].rotation.x=0}
 
 function nearbyFishingWater(){
- if(runtime.currentSeason==='winter'||![1,2,4,7].includes(runtime.level))return null;
+ if(runtime.currentSeason==='winter'||![1,2,4,7,8].includes(runtime.level))return null;
  const {x,z}=runtime.boy.position;
  return findFishingWater({x,z,yaw:runtime.yaw,waterAt:runtime.waterAt,bridge:(px,pz)=>runtime.level===4&&onRiverBridge(px,pz),
  clear:(px,pz,y)=>runtime.clearWallLine(new THREE.Vector3(x,Math.max(runtime.boy.position.y,runtime.terrainHeightAt(x,z))+1,z),new THREE.Vector3(px,y+.1,pz))});

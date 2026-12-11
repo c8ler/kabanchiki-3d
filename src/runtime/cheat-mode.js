@@ -1,4 +1,4 @@
-import {freePlay, leaveFreePlay, inFreeVillage} from './free-play.js?v=235';
+import {freePlay, leaveFreePlay, inFreeVillage} from './free-play.js?v=241';
 import {bonusArena} from './boss-encounter.js?v=232';
 import {removeSceneObject} from '../scene-resources.js?v=231';
 import {CheatSession} from '../cheat-session.js?v=222';
