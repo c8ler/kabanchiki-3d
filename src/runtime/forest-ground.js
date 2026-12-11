@@ -1,4 +1,4 @@
-import {villageTrailContains,villagePondDepth} from '../village-content.js?v=241';
+import {villageTrailContains,villagePondDepth,villageHouses} from '../village-content.js?v=242';
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { riverDepthAt, onRiverBridge, lakeInletDepthAt, lakeDepth, roadCenterAt, roadHalfWidthAt } from "../world-surface.js?v=222";
 import { AdaptiveQuality } from "../adaptive-quality.js?v=222";
@@ -22,6 +22,10 @@ function grassClumpTransform(dummy,x,z,height=1,spread=1){dummy.position.set(x,.
 function syncMeadowGrass(){
  const houses=runtime.level===3?runtime.houseObjects.filter(h=>h.visible).map(h=>new THREE.Box3().setFromObject(h)):[];
  const village=runtime.level===8;
+ const villageFootprints=village?villageHouses.map(h=>{
+  const sideways=Math.abs(h.turn)%2===1,w=(h.width??4.8)/2+.36,d=(h.depth??4.8)/2+.36;
+  return {x:h.x,z:h.z,halfX:sideways?d:w,halfZ:sideways?w:d};
+ }):[];
  const caps=runtime.level===7?runtime.sandboxVisual?.userData.mushrooms||[]:[];
  const matrix=new THREE.Matrix4(),tint=new THREE.Color();meadowActiveCount=0;
  for(let i=0;i<meadowSeeds.length;i++){matrix.copy(meadowSeeds[i]);const x=matrix.elements[12],z=matrix.elements[14];
@@ -31,7 +35,7 @@ function syncMeadowGrass(){
   if(runtime.level===2&&(lakeDepth(x,z)>0||lakeInletDepthAt(x,z)>0))continue;
   if(runtime.level===4&&(riverDepthAt(x,z)>0||onRiverBridge(x,z)))continue;
   const patch=village?.5+.24*Math.sin(x*.31+z*.12)+.24*Math.cos(z*.27-x*.09):.5;
-  if(village&&(villagePondDepth(x,z)>0||patch<.34&&i%3!==0))continue;
+  if(village&&(villagePondDepth(x,z)>0||villageFootprints.some(h=>Math.abs(x-h.x)<h.halfX&&Math.abs(z-h.z)<h.halfZ)||patch<.34&&i%3!==0))continue;
   if(village){const height=.64+patch*.85;for(const axis of [4,5,6])matrix.elements[axis]*=height;}
   if(houses.some(b=>x>b.min.x-.25&&x<b.max.x+.25&&z>b.min.z-.25&&z<b.max.z+.25))continue;
   if(runtime.rockPositions.some(q=>q[3]?.visible&&runtime.rockFootprintHit(q[3],x,z,.2,false)))continue;

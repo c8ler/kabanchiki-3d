@@ -1,3 +1,4 @@
+import {inFreeVillage} from './free-play.js?v=242';
 import {removeSceneObject} from '../scene-resources.js?v=231';
 import { bombFlight } from "../blast-terrain.js?v=222";
 import { RECIPES, blastDamage, advanceFuse, BOMB_FUSE, BOMB_RADIUS, rollRareBonuses } from "../crafting-rules.js?v=222";
@@ -16,20 +17,47 @@ function placeAdventureBomb(){
 function refreshBlastSurface(){const pos=runtime.surfaceGeometry.attributes.position;for(let i=0;i<pos.count;i++)pos.setZ(i,runtime.groundSurfaceHeightAt(pos.getX(i),-pos.getY(i)));pos.needsUpdate=true;runtime.surfaceGeometry.computeVertexNormals();runtime.surfaceGeometry.computeBoundingSphere();runtime.refreshRoadSurface();runtime.syncMeadowGrass();}
 
 
+function villageBombThreatensCreature(b){
+ const center=new THREE.Vector3(b.x,b.y+.5,b.z);
+ const close=(p,offset=0)=>{
+  if(!p)return false;
+  const target=new THREE.Vector3(p.x,p.y+offset,p.z);
+  return center.distanceToSquared(target)<BOMB_RADIUS*BOMB_RADIUS&&runtime.clearWallLine(center,target);
+ };
+ return runtime.creatureEntries().some(({id})=>close(id.p??id.g?.position,id.p?0:.45))
+  ||runtime.aquaticFish.some(f=>f.level===runtime.level&&f.g.visible&&close(f.g.position))
+  ||runtime.birdLife.root.visible&&runtime.birdLife.positions.some(p=>close(p));
+}
+
 function explodeAdventureBomb(b){
- const d=(x,z)=>Math.hypot(x-b.x,z-b.z),wet=runtime.waterAt(b.x,b.z);runtime.blastCaravan(b,BOMB_RADIUS);
+ const village=inFreeVillage(runtime);
+ if(village&&villageBombThreatensCreature(b)){
+  runtime.disposePickupVisual(b.g);
+  b.ring.removeFromParent();
+  b.ring.geometry?.dispose();
+  runtime.life=0;
+  runtime.playerHitFeedback('village-bomb');
+  runtime.notice('Ай-яй-яй! В деревне нельзя бомбить живых существ.');
+  runtime.deathSceneActive=runtime.deathSceneFinished=true;
+  runtime.showEnd(false);
+  return;
+ }
+ const d=(x,z)=>Math.hypot(x-b.x,z-b.z),wet=runtime.waterAt(b.x,b.z);
+ if(!village){
+ runtime.blastCaravan(b,BOMB_RADIUS);
  runtime.monsterLife.blast(new THREE.Vector3(b.x,b.y+.5,b.z),BOMB_RADIUS,runtime.level,(a,c)=>runtime.clearWallLine(a,new THREE.Vector3(c.x,c.y+.8,c.z)));runtime.flyingInsects.blast(new THREE.Vector3(b.x,b.y+.5,b.z),BOMB_RADIUS,runtime.level);
  runtime.spiderLife.blast({x:b.x,y:b.y+.5,z:b.z},BOMB_RADIUS,runtime.level);
+ }
  if(wet){for(let i=0;i<7;i++){const angle=i/7*Math.PI*2;runtime.spawnWaterSplash(b.x+Math.cos(angle)*1.5,b.z+Math.sin(angle)*1.5,3.5)}}else{runtime.blastTerrain.add(runtime.level,b.x,b.z);refreshBlastSurface();}
 
  const hit=blastDamage(d(runtime.boy.position.x,runtime.boy.position.z),runtime.diffCfg().playerHP);
  if(hit&&runtime.py<3){runtime.life=Math.max(0,runtime.life-hit);runtime.playerHitFeedback('bomb');runtime.notice('💥 Тимур оказался рядом со взрывом!');if(runtime.life<=0)runtime.showEnd(false)}
- if(runtime.friend?.g&&d(runtime.friend.g.position.x,runtime.friend.g.position.z)<BOMB_RADIUS){runtime.friendHP=Math.max(0,runtime.friendHP-2);if(runtime.friendHP===0){if(runtime.mountedFriend){runtime.mountedFriend=false;runtime.setRiderPose(false);runtime.py=runtime.vy=0}removeSceneObject(runtime.scene,runtime.friend.g);runtime.friend=null;runtime.notice('💔 Друг попал под взрыв.')}}
- for(const f of [...runtime.foes])if(d(f.g.position.x,f.g.position.z)<BOMB_RADIUS){if(f.isBoss){f.stagger=Math.max(f.stagger||0,.6);runtime.bossRage=Math.max(.72,runtime.bossRage-.2)}else runtime.removeAdventureFoe(f,'bomb')}
+ if(!village&&runtime.friend?.g&&d(runtime.friend.g.position.x,runtime.friend.g.position.z)<BOMB_RADIUS){runtime.friendHP=Math.max(0,runtime.friendHP-2);if(runtime.friendHP===0){if(runtime.mountedFriend){runtime.mountedFriend=false;runtime.setRiderPose(false);runtime.py=runtime.vy=0}removeSceneObject(runtime.scene,runtime.friend.g);runtime.friend=null;runtime.notice('💔 Друг попал под взрыв.')}}
+ for(const f of [...runtime.foes])if(!village&&d(f.g.position.x,f.g.position.z)<BOMB_RADIUS){if(f.isBoss){f.stagger=Math.max(f.stagger||0,.6);runtime.bossRage=Math.max(.72,runtime.bossRage-.2)}else runtime.removeAdventureFoe(f,'bomb')}
  for(const obj of runtime.treeObjects)if(obj.visible&&d(obj.position.x,obj.position.z)<BOMB_RADIUS)runtime.destroyAdventureObject(obj,'tree');
  for(const obj of runtime.houseObjects)if(obj.visible&&d(obj.position.x,obj.position.z)<BOMB_RADIUS)runtime.destroyAdventureObject(obj,'house');
  for(const obj of runtime.logObstacles)if(obj.g.visible&&d(obj.g.position.x,obj.g.position.z)<BOMB_RADIUS)runtime.destroyAdventureObject(obj.g,'log');
- for(const item of [...runtime.craftWorld.items])if(item.g.visible&&d(item.g.position.x,item.g.position.z)<BOMB_RADIUS)runtime.craftWorld.remove(item);
+ for(const item of [...runtime.craftWorld.items])if(item.g.visible&&(!village||!item.living)&&d(item.g.position.x,item.g.position.z)<BOMB_RADIUS)runtime.craftWorld.remove(item);
  for(const a of runtime.apples)if(!a.done&&d(a.x,a.z)<BOMB_RADIUS){a.done=true;removeSceneObject(runtime.scene,a.g)}
  runtime.disposePickupVisual(b.g);b.ring.removeFromParent();b.ring.geometry?.dispose();const flash=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),new THREE.MeshBasicMaterial({color:0xffbd70,transparent:true,opacity:.65,depthWrite:false}));flash.position.set(b.x,b.y+1,b.z);runtime.scene.add(flash);runtime.blastEffects.push({g:flash,t:0});runtime.softEffectTone(85,.42,'triangle',.04,0,40);runtime.worldEpoch++;if(runtime.sceneryBatches)runtime.sceneryEpoch=runtime.worldEpoch;runtime.hud();
 }
@@ -95,7 +123,7 @@ function updateAdventureItems(dt){
   }
   runtime.adventureCollected.add(a.key);if(a.kind==='bomb')runtime.adventureInventory.bombs++;else runtime.adventureInventory.wood+=2;runtime.disposePickupVisual(a.g);runtime.adventurePickups.splice(i,1);runtime.notice(a.kind==='bomb'?'💣 Нашёл спрятанную бомбочку. G — бросить; после броска отойди!':'🪵 Нашёл обломки для крафта. Крафт — в меню паузы или C.');runtime.hud()}
  for(let i=runtime.armedBombs.length-1;i>=0;i--){const b=runtime.armedBombs[i];if(b.start&&!b.landed){b.age+=dt;const previous=b.g.position.clone(),p=bombFlight(b.start,b.heading,b.age,(x,z)=>Math.max(runtime.waterAt(x,z)?.y??runtime.terrainHeightAt(x,z),runtime.roofHeightAt(x,z))+runtime.familyFloorAt(x,z));if(!runtime.clearWallLine(previous,p)){p.x=previous.x;p.z=previous.z;p.y=runtime.waterAt(p.x,p.z)?.y??runtime.terrainHeightAt(p.x,p.z);p.landed=true;}b.x=p.x;b.z=p.z;b.y=p.y;b.landed=p.landed;b.g.position.set(p.x,p.y,p.z);b.g.rotation.y+=dt*8;if(b.landed){b.ring.position.set(p.x,p.y+.05,p.z);b.ring.visible=true;}}
- b.left=advanceFuse(b.left,dt);b.g.children[1].scale.y=.18*(.25+.75*b.left/BOMB_FUSE);if(b.left===0){runtime.armedBombs.splice(i,1);explodeAdventureBomb(b)}}
+ b.left=advanceFuse(b.left,dt);b.g.children[1].scale.y=.18*(.25+.75*b.left/BOMB_FUSE);if(b.left===0){runtime.armedBombs.splice(i,1);explodeAdventureBomb(b);if(runtime.endShown)return}}
  for(let i=runtime.blastEffects.length-1;i>=0;i--){const b=runtime.blastEffects[i];b.t+=dt;b.g.scale.setScalar(.5+b.t*8);b.g.material.opacity=Math.max(0,.65-b.t);if(b.t>.65){b.g.removeFromParent();b.g.geometry.dispose();b.g.material.dispose();runtime.blastEffects.splice(i,1)}}
 }
 

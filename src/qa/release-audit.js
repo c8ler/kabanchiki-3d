@@ -1,4 +1,4 @@
-import {startFreePlay} from '../runtime/free-play.js?v=241';
+import {startFreePlay} from '../runtime/free-play.js?v=242';
 // Test-only mixed-session probes. Never imported during normal startup.
 export function createQaPart(runtime){
  let clock=0;

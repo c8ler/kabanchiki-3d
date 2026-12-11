@@ -1,4 +1,4 @@
-import {villageFloorHeight} from './village-content.js?v=241';
+import {villageFloorHeight,villageStoveX} from './village-content.js?v=242';
 import {PetRivalry} from './pet-rivalry.js?v=222';
 import {createDog,DogCompanion} from './companion-dog.js?v=241';
 import * as T from '../vendor/three/three.module.min.js';
@@ -12,7 +12,7 @@ export class CraftWorld{
  stopPetPlay(){if(this.petPair){this.petPair.cat.petPlan=null;this.petPair.cat.petChaseTarget=null;this.petPair.dog.dog.petPlan=null}this.petPair=null;this.petPreparedAt=-1;this.rivalry.reset()}
  clear(){this.onClear?.();this.stopPetPlay();for(const item of [...this.items])this.remove(item);this.stock={};this.selected=''}
  remove(item){this.onRemove?.(item);if(this.petPair&&(this.petPair.dog===item||this.petPair.cat===item.catActor))this.stopPetPlay();item.g.removeFromParent();item.g.traverse(mesh=>{if(mesh.isMesh&&!mesh.userData.sharedCraftGeometry)mesh.geometry.dispose()});const i=this.items.indexOf(item);if(i>=0)this.items.splice(i,1);this.epoch++}
- create(kind,x,y,z,level,rotation=0,preview=false,villageFixture=false,design={}){if(!preview&&!villageFixture&&['cat','dog','human','worm','snail'].includes(kind)&&this.canCreateCreature&&!this.canCreateCreature(kind,level))return null;if(!preview&&!villageFixture&&(kind==='cat'||kind==='dog')&&this.items.filter(i=>(i.kind==='cat'||i.kind==='dog')&&!i.villageFixture).length>=2)return null;let g=new T.Group();const m=this.materials,solids=[],supports=[];let living=false,light=null,doorRig=null,fridge=null,wardrobe=null,stoveGlow=null;
+ create(kind,x,y,z,level,rotation=0,preview=false,villageFixture=false,design={}){if(!preview&&!villageFixture&&['cat','dog','human','worm','snail'].includes(kind)&&this.canCreateCreature&&!this.canCreateCreature(kind,level))return null;if(!preview&&!villageFixture&&(kind==='cat'||kind==='dog')&&this.items.filter(i=>(i.kind==='cat'||i.kind==='dog')&&!i.villageFixture).length>=2)return null;let g=new T.Group();const m=this.materials,solids=[],supports=[];let living=false,light=null,doorRig=null,steps=[],fridge=null,wardrobe=null,stoveGlow=null;
  const box=(material,bx,by,bz,w,h,d,solid=true,support=true)=>{const mesh=new T.Mesh(new T.BoxGeometry(w,h,d),material);mesh.position.set(bx,by,bz);mesh.castShadow=false;mesh.receiveShadow=true;g.add(mesh);if(solid)solids.push(mesh);if(support)supports.push(mesh);return mesh};
  const legs=(w,d,h)=>{for(const a of [-1,1])for(const b of [-1,1])box(m.wood,a*w*.4,h/2,b*d*.4,.1,h,.1)};
  if(kind==='cat'||kind==='human'){const actor=this.builders[kind](design.role);if(kind==='cat')g=actor;else g.add(actor);living=true}
@@ -23,7 +23,8 @@ export class CraftWorld{
   const style={stone:m.stone,cream:m.white,blue:m.shirt,wood:m.wood}[design.style]||m.wood;
   const floors=design.floors??(design.upper?2:1), width=design.width??4.8,depth=design.depth??4.8;
   const front=depth/2-.1,side=width/2-.1;
-  box(m.wood,0,.08,0,width,.16,depth,false);
+  const baseFloor=box(m.wood,0,.08,0,width,.16,depth,false);
+  baseFloor.userData.solidInterior=villageFixture;
   const pier=(x,y,w)=>{
    if(!villageFixture){box(style,x,y+1.4,front,w,2.6,.2);return;}
    const opening=Math.min(.88,w-.18),trim=(w-opening)/2;
@@ -37,8 +38,20 @@ export class CraftWorld{
   };
   for(let floor=0;floor<floors;floor++){
    const height=floor===0?0:villageFloorHeight(floor)-.1;
-   // Recess the floor edge so it cannot flicker against the exterior walls.
-   if(floor>0)box(m.wood,0,villageFloorHeight(floor)-.17,0,width-.08,.34,depth-.08);
+   if(floor>0){
+    const floorY=villageFloorHeight(floor),deckWidth=width-.08,deckDepth=depth-.08;
+    const openingWidth=floors===3?3.04:1.56,openingEdge=deckWidth/2-openingWidth,landingEdge=1.53;
+    const main=box(m.wood,-openingWidth/2,floorY-.17,0,deckWidth-openingWidth,.34,deckDepth);
+    main.userData.solidInterior=villageFixture;
+    for(const direction of [-1,1]){
+     const depth=deckDepth/2-landingEdge;
+     const landing=box(m.wood,openingEdge+openingWidth/2,floorY-.17,direction*(landingEdge+depth/2),openingWidth,.34,depth,false);
+     landing.userData.solidInterior=villageFixture;
+     steps.push(landing);
+    }
+    const rail=box(m.wood,openingEdge-.055,floorY+.38,0,.11,.73,2.32,true,false);
+    rail.userData.solidInterior=villageFixture;
+   }
    const pierWidth=width/2-1;
    for(const direction of [-1,1]){
     pier(direction*(1+pierWidth/2),height,pierWidth);
@@ -47,8 +60,15 @@ export class CraftWorld{
    box(style,0,height+1.4,-front,width,2.6,.2);
    if(floor===0)box(style,0,2.58,front,2,.25,.20);
    else box(style,0,height+1.4,front,2,2.6,.2);
-   if(floor+1<floors)for(let i=0;i<8;i++){
-    box(m.wood,side-.75,villageFloorHeight(floor)+(i+1)*.33,.81-i*.25,1.05,.14,.29,false,false);
+   if(floor+1<floors){
+    const bottom=villageFloorHeight(floor),top=villageFloorHeight(floor+1),count=12;
+    const direction=floor%2?-1:1,run=3.12/count;
+    for(let i=0;i<count;i++){
+     const y=bottom+(top-bottom)*(i+1)/count,z=direction*(1.56-run*(i+.5));
+     const step=box(m.wood,side-.73-(floor%2?1.48:0),y-.08,z,1.2,.16,run+.026,false);
+     step.userData.solidInterior=villageFixture;
+     steps.push(step);
+    }
    }
   }
   const roofY=floors===1?2.9:villageFloorHeight(floors-1)+2.71;
@@ -59,8 +79,8 @@ export class CraftWorld{
    const gable=new T.Mesh(new T.ExtrudeGeometry(roof,{depth:depth+.36,bevelEnabled:false}),m.roof);
    gable.position.set(0,roofY+.125,-depth/2-.18);g.add(gable);
    if(design.heat){
-    box(m.stone,side-.97,roofY+.54,-1.46,.65,1.42,.61,false,false);
-    box(m.stone,side-.97,roofY+1.27,-1.46,.83,.15,.78,false,false);
+    box(m.stone,villageStoveX(design),roofY+.54,-1.46,.65,1.42,.61,false,false);
+    box(m.stone,villageStoveX(design),roofY+1.27,-1.46,.83,.15,.78,false,false);
    }
   }
   const hinge=new T.Group();hinge.position.set(-1,.16,front+.12);g.add(hinge);
@@ -105,11 +125,19 @@ export class CraftWorld{
   for(let i=0;i<6;i++){const x=Math.sin(i*2.4)*.36,z=Math.cos(i*2.4)*.32,h=.48+(i%3)*.17;box(m.leaf,x,h/2,z,.046,h,.046,false,false);if(i%2===0)box(m.wood,x,h,z,.09,.19,.09,false,false)}
  }
  else if(kind==='palm'){box(m.wood,0,2,0,.45,4,.45);for(let i=0;i<6;i++){const leaf=box(m.leaf,Math.sin(i*Math.PI/3)*1.2,4,Math.cos(i*Math.PI/3)*1.2,.6,.18,2.7,false,false);leaf.rotation.y=i*Math.PI/3;leaf.rotation.x=.2}}
- g.position.set(x,y,z);g.rotation.y=rotation;this.scene.add(g);g.updateWorldMatrix(true,true);const bounds=solids.map(mesh=>new T.Box3().setFromObject(mesh)),platforms=supports.map(mesh=>new T.Box3().setFromObject(mesh)),item={g,kind,level,living,solids:bounds,supports:platforms,home:{x,y,z},phase:this.items.length*2.4,light,doorRig,fridge,wardrobe,stoveGlow,villageFixture,design};if(doorRig){doorRig.box=new T.Box3().setFromObject(doorRig.slab);item.solids.push(doorRig.box)}if(kind==='dog')item.dog=new DogCompanion(g,item.home);if(kind==='cat')item.catActor=g.craftedCatActor;
+ g.position.set(x,y,z);g.rotation.y=rotation;this.scene.add(g);g.updateWorldMatrix(true,true);const bounds=solids.map(mesh=>new T.Box3().setFromObject(mesh)),platforms=supports.map(mesh=>new T.Box3().setFromObject(mesh)),item={g,kind,level,living,solids:bounds,supports:platforms,home:{x,y,z},phase:this.items.length*2.4,light,doorRig,stairs:steps.map(mesh=>new T.Box3().setFromObject(mesh)),fridge,wardrobe,stoveGlow,villageFixture,design};if(doorRig){doorRig.box=new T.Box3().setFromObject(doorRig.slab);item.solids.push(doorRig.box)}if(kind==='dog')item.dog=new DogCompanion(g,item.home);if(kind==='cat')item.catActor=g.craftedCatActor;
  if(!preview){this.items.push(item);this.epoch++}return item;
  }
  visible(level){for(const item of this.items)item.g.visible=item.level===level}
  blocked(x,z,y,r=.43,height=1.65){return this.items.some(item=>item.g.visible&&!item.living&&item.solids.some(b=>x>b.min.x-r&&x<b.max.x+r&&z>b.min.z-r&&z<b.max.z+r&&y<b.max.y-.025&&y+height>b.min.y+.03))}
+ stairSupport(x,z,feet){
+  let top=-Infinity;
+  for(const item of this.items)if(item.g.visible)for(const step of item.stairs){
+   if(x<step.min.x||x>step.max.x||z<step.min.z||z>step.max.z)continue;
+   if(step.max.y<=feet+.29&&step.max.y>=feet-.17)top=Math.max(top,step.max.y);
+  }
+  return top;
+ }
  support(x,z,feet){let top=-Infinity;for(const item of this.items)if(item.g.visible&&!item.living)for(const b of item.supports)if(x>b.min.x+.03&&x<b.max.x-.03&&z>b.min.z+.03&&z<b.max.z-.03&&feet>=b.max.y-.12)top=Math.max(top,b.max.y);return top}
  walls(){return this.items.filter(item=>item.g.visible&&!item.living).flatMap(item=>item.solids.map(box=>({root:item.g,box,polygon:[{x:box.min.x,z:box.min.z},{x:box.max.x,z:box.min.z},{x:box.max.x,z:box.max.z},{x:box.min.x,z:box.max.z}]})))}
  update(dt,now,level,terrain,blocked,player,companion=null){
@@ -117,6 +145,12 @@ export class CraftWorld{
   for(const item of this.items){
    if(item.doorRig&&item.level===level&&item.g.visible&&player){const p=item.g.worldToLocal(new T.Vector3(player.x,player.y||0,player.z)),near=Math.abs(p.x)<2.3&&p.z>-.5&&p.z<5,inside=Math.abs(p.x)<2.25&&Math.abs(p.z)<2.25,buddy=companion?item.g.worldToLocal(new T.Vector3(companion.x,companion.y||0,companion.z)):null,buddyNear=buddy&&Math.abs(buddy.x)<2.3&&buddy.z>-2.25&&buddy.z<5,closed=!(near||inside||buddyNear);if(item.doorRig.closed!==closed){item.doorRig.closed=closed;item.doorRig.hinge.rotation.y=closed?0:-Math.PI*.48;item.g.updateWorldMatrix(true,true);item.doorRig.box.setFromObject(item.doorRig.slab);this.epoch++}}
    if(item.level!==level||!item.g.visible||!item.living||item.airborne||item.catActor)continue;
+   if(item.conversation?.panel.open){
+    item.moving=false;
+    const person=item.g.children[0]?.children[0];
+    for(const leg of person?.children.slice(0,2)||[])leg.rotation.x=0;
+    continue;
+   }
    if(item.dog){const other=item.dog.petPlan?.active?item.dog.petPlan.partner:null,petBlocked=(x,z,y,r=.36,h=1.25)=>blocked(x,z,y,r,h)||(item.dog.petPlan?.active&&player&&Math.hypot(x-player.x,z-player.z)<r+.43&&Math.hypot(x-player.x,z-player.z)<Math.hypot(item.g.position.x-player.x,item.g.position.z-player.z))||(other&&Math.hypot(x-other.x,z-other.z)<r+.32&&Math.hypot(x-other.x,z-other.z)<Math.hypot(item.g.position.x-other.x,item.g.position.z-other.z));item.dog.update(dt,terrain,petBlocked,player,this.epoch);continue}
    const p=item.g.position,small=item.kind==='worm'||item.kind==='snail',speed=item.kind==='worm'?.3:item.kind==='snail'?.16:item.kind==='dog'?2.6:1.1;
    item.age=(item.age||0)+Math.max(0,dt);

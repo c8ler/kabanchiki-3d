@@ -1,4 +1,4 @@
-import {villagePondDepth} from '../village-content.js?v=241';
+import {villagePondDepth} from '../village-content.js?v=242';
 import {IslandFlight} from "../island-flight.js?v=223";
 import { BOAR_JUMP_SPEED } from "../tornado-rules.js?v=222";
 import { ceilingMotion } from "../player-house-physics.js?v=222";
@@ -55,6 +55,10 @@ function movePlayerVertical(dt){
  if(islandFlight.active&&!runtime.sandboxMode)islandFlight.stop();
  const flying=islandFlight.active;
  if(flying){runtime.vy=islandFlight.step(dt,{rise:!!runtime.keys.Space,pulse:runtime.jump,down:!!(runtime.keys.ShiftLeft||runtime.keys.ShiftRight)})+18*dt;runtime.jump=false;runtime.boy.userData.jumpFresh=false}
+ if(runtime.level===8&&!runtime.mountedFriend&&runtime.vy<=.12){
+  const {x,z}=runtime.boy.position,y=runtime.terrainHeightAt(x,z),step=runtime.craftWorld.stairSupport(x,z,runtime.py+y)-y;
+  if(step>runtime.py){runtime.py=step;runtime.vy=0;}
+ }
  const prevPy=runtime.py;runtime.vy-=18*dt;let nextPy=runtime.py+runtime.vy*dt;
  const ceiling=ceilingMotion(runtime.py,runtime.vy,nextPy,runtime.houseCeilingAt(runtime.boy.position.x,runtime.boy.position.z),runtime.playerPhysicalHeight());nextPy=ceiling.feet;runtime.vy=ceiling.velocity;
  const support=playerSupportHeightAt(runtime.boy.position.x,runtime.boy.position.z);

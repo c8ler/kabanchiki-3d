@@ -1,7 +1,8 @@
+import {villageTrailContains} from '../village-content.js?v=242';
 import * as T from '../../vendor/three/three.module.min.js';
 import {FlyingInsects} from '../flying-insects.js?v=222';
 import {FlowerField} from '../flower-field.js?v=222';
-import {CraftWorld} from '../craft-world.js?v=241';
+import {CraftWorld} from '../craft-world.js?v=242';
 export function createModule(runtime){
  let flyingInsects,flowerField,natureFauna,lastLevel=0,flowerKey='',insectClock=22,groundClock=12,spiderClock=36,still=0,lastPosition={x:1e9,z:1e9},time=0;
  let shapeEpoch='',trunks=[];function shapes(){const key=runtime.worldEpoch+':'+runtime.level;if(key!==shapeEpoch){shapeEpoch=key;trunks=runtime.treeSolidMeshes.filter(m=>m.parent?.visible!==false).map(m=>runtime.treeTrunkShape(m))}return trunks}
@@ -12,7 +13,7 @@ export function createModule(runtime){
  function resetNature(){flyingInsects.clear();natureFauna.clear();for(const s of [...runtime.spiderLife.spiders])if(s.natural)runtime.spiderLife.remove(s);lastLevel=0;flowerKey='';insectClock=22;groundClock=12;spiderClock=36;still=0}
  function updateNature(dt,elapsed){const active=Math.min(1,Math.max(0,elapsed));time+=active;
  if(lastLevel!==runtime.level){for(const i of [...natureFauna.items])natureFauna.remove(i);for(const i of [...flyingInsects.items])if(!i.cheat)flyingInsects.remove(i);for(const s of [...runtime.spiderLife.spiders])if(s.natural)runtime.spiderLife.remove(s);lastLevel=runtime.level;insectClock=22;groundClock=12;spiderClock=36;still=0}
- flyingInsects.visit(runtime.level);const key=runtime.worldEpoch+':'+runtime.level+':'+runtime.currentSeason;if(key!==flowerKey){flowerKey=key;flowerField.reset(runtime.level,ground,(x,z)=>pointClear(x,z,.7),runtime.currentSeason)}
+ flyingInsects.visit(runtime.level);const key=runtime.worldEpoch+':'+runtime.level+':'+runtime.currentSeason;if(key!==flowerKey){flowerKey=key;flowerField.reset(runtime.level,ground,(x,z)=>pointClear(x,z,.7)&&(runtime.level!==8||!villageTrailContains(x,z,.45)),runtime.currentSeason)}
  flowerField.mesh.visible=runtime.started&&!runtime.cinematicRunning&&runtime.currentSeason!=='winter'&&runtime.level!==6;
  const p=runtime.boy.position;still=Math.hypot(p.x-lastPosition.x,p.z-lastPosition.z)<.025?still+active:0;lastPosition.x=p.x;lastPosition.z=p.z;
  if(runtime.currentSeason==='winter')for(const i of [...flyingInsects.items])if(!i.cheat)flyingInsects.remove(i);
