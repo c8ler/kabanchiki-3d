@@ -1,4 +1,4 @@
-import {villageHouses,villageTimes,villageMeals,villageOutfits,villageResidents,villagePond,villagePondRadius,villageFloorHeight,villageStoveX,villageTrailDistance,villageTrailContains} from '../village-content.js?v=242';
+import {villageHouses,villageTreeSites,villageTimes,villageMeals,villageOutfits,villageResidents,villagePond,villagePondRadius,villageFloorHeight,villageStoveX,villageTrailDistance,villageTrailContains} from '../village-content.js?v=244';
 import {removeSceneObject} from '../scene-resources.js?v=231';
 import * as THREE from '../../vendor/three/three.module.min.js';
 
@@ -162,6 +162,7 @@ export function loadFreeVillage(runtime) {
 function buildVillage(runtime,session) {
  const place=(kind,x,z,rotation=0,height=0,design={})=>{
   if(kind==='flower'&&villageTrailContains(x,z,.4))return null;
+  if(kind==='villageTree'&&villageTrailContains(x,z,1.9))return null;
   const y=runtime.terrainHeightAt(x,z)+height;
   return runtime.craftWorld.create(kind,x,y,z,VILLAGE_LEVEL,rotation,false,true,design);
  };
@@ -210,7 +211,7 @@ function buildVillage(runtime,session) {
   place('chair',x,13.2,Math.PI);
   place('flower',x+.6,10.6);
  }
- for(const [x,z] of [[-28,-17],[-28,-7],[-24,9],[-27,24],[-15,25],[-12,-32],[-8,-41],[4,-42],[12,-34],[24,-31],[29,-13],[28,0],[28,16],[25,25],[8,27],[-7,26]]){
+ for(const [x,z] of villageTreeSites){
   place('villageTree',x,z,(x+z)*.12);
   place('flower',x+.9,z+.66);
  }

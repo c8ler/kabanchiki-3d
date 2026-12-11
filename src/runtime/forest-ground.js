@@ -1,4 +1,4 @@
-import {villageTrailContains,villagePondDepth,villageHouses} from '../village-content.js?v=242';
+import {villageTrailContains,villagePondDepth,villageHouses} from '../village-content.js?v=244';
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { riverDepthAt, onRiverBridge, lakeInletDepthAt, lakeDepth, roadCenterAt, roadHalfWidthAt } from "../world-surface.js?v=222";
 import { AdaptiveQuality } from "../adaptive-quality.js?v=222";

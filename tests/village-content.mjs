@@ -44,3 +44,8 @@ test('the curved village paths are connected including both routes to the pond',
  }
  for(const [x,z] of [[-48,46],[50,46],[-10,-52],[9,-52],[0,-26]])assert.ok(seen.has(key(x,z)),key(x,z));
 });
+
+test('village trees have room for their crowns off the paths',async()=>{
+ const {villageTreeSites,villageTrailContains}=await import('../src/village-content.js');
+ for(const [x,z] of villageTreeSites)assert.equal(villageTrailContains(x,z,1.9),false,`tree at ${x},${z}`);
+});
