@@ -153,7 +153,7 @@ if(runtime.mountedFriend){
  const supportNow=runtime.playerSupportHeightAt(runtime.boy.position.x,runtime.boy.position.z),grounded=Math.abs(runtime.py-supportNow)<.13&&runtime.vy<=.12;
  if(grounded){runtime.boy.userData.lastGroundedAt=now;if(Math.abs(runtime.py-supportNow)<.13&&runtime.vy<=.05){runtime.py=supportNow;runtime.boy.position.y=runtime.py}}
  const jumpSupported=grounded||(now-(runtime.boy.userData.lastGroundedAt||0)<140);
- runtime.tryPlayerJump(now,jumpSupported);
+ runtime.tryPlayerJump(now,jumpSupported,grounded);
  runtime.movePlayerVertical(dt);
  if(!runtime.islandFlight.active&&runtime.catFormTime<=0&&runtime.boarFormTime<=0&&runtime.friend?.g&&!runtime.friend.flee&&!runtime.friend.windFlightUntil&&runtime.py>.62&&runtime.py<2.35&&runtime.vy<=2.2&&Math.hypot(runtime.boy.position.x-runtime.friend.g.position.x,runtime.boy.position.z-runtime.friend.g.position.z)<1.95){runtime.mountFriendNow()}
 }
