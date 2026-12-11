@@ -6,11 +6,16 @@ import {parseCheatCode} from '../cheat-codes.js?v=235';
 import {createIsland,islandDepth,SECRET_LEVEL} from '../creative-island.js?v=222';
 import {SecretEntry} from '../secret-entry.js?v=222';
 export function createModule(runtime){
- let secretEntry=new SecretEntry(),secretMenuOpen=false;
+ const secretEntry=new SecretEntry(),mainSecretEntry=new SecretEntry();
+ let secretMenuOpen=false;
  const undoState=new Map();
  function openSecretMenu({craftOnly=false,maps=false,tools=false}={}){
   if(!runtime.started||runtime.cinematicRunning||runtime.endShown||runtime.win||runtime.life<=0)return false;
   if(!craftOnly&&!freePlay(runtime)&&!startFreePlay(runtime,true))return false;
+  if(!craftOnly||freePlay(runtime)){
+   const count=runtime.$('cheatButtons').querySelectorAll('[data-maps] [data-cheat]').length;
+   runtime.$('mainLocationCount').textContent=count+' локаций';
+  }
   runtime.$('secretMenu').dataset.view=maps?'maps':tools?'tools':craftOnly&&!freePlay(runtime)?'craft':'all';
   runtime.$('freeToolsTitle').textContent=maps?'Выбрать карту':tools?'Инструменты':craftOnly&&!freePlay(runtime)?'Мастерская':'Свободный режим';
   runtime.$('cheatResult').textContent='';
@@ -142,6 +147,10 @@ export function createModule(runtime){
  runtime.$("versionSecret").textContent=runtime.GAME_VERSION;
  runtime.$('freeTools').onclick=()=>openSecretMenu({tools:true});
  runtime.$('freeMaps').onclick=()=>openSecretMenu({maps:true});
+ runtime.$('mainVersionSecret').onclick=()=>{
+  if(runtime.started||runtime.cinematicRunning||runtime.gameInformation.isOpen)return;
+  if(mainSecretEntry.tap(performance.now())&&startFreePlay(runtime,true))openSecretMenu();
+ };
  runtime.$("versionSecret").onclick=()=>{if(runtime.paused&&secretEntry.tap(performance.now()))openSecretMenu()};
  runtime.$("secretBack").onclick=()=>closeSecretMenu();
  runtime.$("secretResume").onclick=()=>{closeSecretMenu(false);runtime.setPause(false);runtime.requestDesktopMouseLock()};
