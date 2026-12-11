@@ -1,9 +1,9 @@
 import {cameraViewLabel} from '../camera-views.js?v=242';
-import {inFreeVillage} from './free-play.js?v=245';
+import {inFreeVillage} from './free-play.js?v=247';
 import { CampaignProgress } from "../campaign-progress.js?v=234";
 import { DismountLatch } from "../mount-transition.js?v=222";
 import { installMenuViewport } from "../menu-viewport.js?v=222";
-import { FirstPersonFood } from "../first-person-food.js?v=222";
+import { FirstPersonFood } from "../first-person-food.js?v=247";
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { AttemptProgress } from "../seasons.js?v=222";
 
@@ -62,7 +62,7 @@ window.__gameLoadProgress?.(84);
 
 /* init:let */ __loadFinished = false;
 
-/* init:const */ GAME_VERSION = 'v246';
+/* init:const */ GAME_VERSION = 'v247';
 
 /* init:const */ campaignProgress = new CampaignProgress(window.localStorage);
 

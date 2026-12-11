@@ -1,13 +1,14 @@
+// The hand and food share the transparent pass so meadow grass cannot draw over them.
 export class FirstPersonFood{
  constructor(T,camera){this.T=T;this.root=new T.Group();camera.add(this.root);this.root.visible=false;this.models=new Map();this.throwTime=0;
- const skin=new T.MeshBasicMaterial({color:0xe7ae82,depthTest:false,fog:false}),sleeve=new T.MeshBasicMaterial({color:0x327fa0,depthTest:false,fog:false});
+ const skin=new T.MeshBasicMaterial({color:0xe7ae82,transparent:true,depthTest:false,depthWrite:false,fog:false}),sleeve=new T.MeshBasicMaterial({color:0x327fa0,transparent:true,depthTest:false,depthWrite:false,fog:false});
  const add=(geo,mat,x,y,z)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.renderOrder=100;this.root.add(m);return m};
  const arm=add(new T.CylinderGeometry(.09,.12,.48,20),sleeve,.03,-.27,.16);arm.rotation.x=-.7;const palm=add(new T.SphereGeometry(.12,24,16),skin,0,-.03,.08);palm.scale.set(1,.65,1.2);
  for(let i=0;i<4;i++){const finger=add(new T.CapsuleGeometry(.026,.1,4,12),skin,-.075+i*.05,.025,.14);finger.rotation.x=1.1;}
  const thumb=add(new T.CapsuleGeometry(.035,.1,4,12),skin,-.13,.04,.02);thumb.rotation.z=-.65;
  }
  make(type,gold){const T=this.T,g=new T.Group();this.root.add(g);g.position.set(0,.13,0);g.scale.setScalar(.65);
- const mat=color=>new T.MeshStandardMaterial({color:gold?0xffdc43:color,roughness:.38,metalness:.02,emissive:gold?0x806010:color,emissiveIntensity:.22,depthTest:false,fog:false});
+ const mat=color=>new T.MeshStandardMaterial({color:gold?0xffdc43:color,roughness:.38,metalness:.02,emissive:gold?0x806010:color,emissiveIntensity:.22,transparent:true,depthTest:false,depthWrite:false,fog:false});
  const mesh=(geometry,material,x,y,z,sx=1,sy=1,sz=1)=>{const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.renderOrder=101;g.add(m);return m};
  const ball=(color,x,y,z,r,sx=1,sy=1,sz=1)=>mesh(new T.SphereGeometry(r,32,24),mat(color),x,y,z,sx,sy,sz);
  if(type==='apple'){for(const x of [-.075,.075])ball(0xd92c25,x,0,0,.2,1,.95,1);mesh(new T.CylinderGeometry(.018,.024,.12,12),mat(0x69402b),0,.23,0);const leaf=ball(0x65a839,.09,.25,0,.075,1.4,.22,.6);leaf.rotation.z=.4;ball(0xffb49a,-.075,.1,.15,.025,1,.5,.2);}
