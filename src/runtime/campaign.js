@@ -1,4 +1,4 @@
-import {clearFreePlay, freePlay, VILLAGE_LEVEL} from './free-play.js?v=247';
+import {clearFreePlay, freePlay, VILLAGE_LEVEL} from './free-play.js?v=249';
 import {bonusArena} from './boss-encounter.js?v=245';
 
 

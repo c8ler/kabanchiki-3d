@@ -131,7 +131,7 @@ export function loadFreeVillage(runtime) {
  runtime.levelTime=0;
  session.nightCheck=20;
  session.nextHourAt=hourSeconds;
- session.watchDue=false;
+ session.watchDue=true;
  session.watchStart=null;
  runtime.opening=null;
  runtime.locationExit=null;
@@ -390,7 +390,9 @@ function clockText(hour){
 }
 
 function syncVillageClock(runtime,session){
- runtime.$('villageClock').value=clockText(session.hour);
+ const time=clockText(session.hour);
+ runtime.$('villageClock').value=time;
+ runtime.$('villageHudClock').value='⌚ '+time;
 }
 
 function setVillageTime(runtime,session,time){
@@ -431,7 +433,7 @@ function updateVillageClock(runtime,session){
  if(!canCheck||!session.watchDue)return;
  session.watchDue=false;
  session.watchStart=runtime.levelTime;
- runtime.notice('⌚ '+clockText(session.hour));
+
 }
 
 export function applyVillageWatchPose(runtime){
@@ -697,6 +699,9 @@ export function updateVillageFurniture(runtime,dt) {
 
 export function updateVillageActions(runtime) {
  const active=inFreeVillage(runtime)&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown&&!runtime.win&&!runtime.$('villageDialog').open;
+ const clock=runtime.$('villageHudClock'),session=active?freePlay(runtime):null;
+ clock.hidden=!active;
+ clock.classList.toggle('checking',session?.watchStart!=null&&runtime.levelTime-session.watchStart<2.8);
  const button=runtime.$('villageUse'),extra=runtime.$('villageExtra');
  const rest=active&&freePlay(runtime).rest;
  const item=active&&!rest&&nearestFurniture(runtime);

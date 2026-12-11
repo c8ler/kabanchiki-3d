@@ -1,4 +1,4 @@
-import {freePlay, syncFreePlayMenu} from './free-play.js?v=247';
+import {freePlay, syncFreePlayMenu} from './free-play.js?v=249';
 import {removeSceneObject} from '../scene-resources.js?v=231';
 import {bonusArena} from './boss-encounter.js?v=245';
 import * as THREE from "../../vendor/three/three.module.min.js";
