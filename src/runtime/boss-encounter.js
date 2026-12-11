@@ -61,26 +61,19 @@ export function makeMeteorArena(runtime, boss) {
 
  // Keep the existing boss collision and animation rig beneath the cat model.
  for (const mesh of boss.b.children) mesh.visible = false;
- const fur = new THREE.MeshStandardMaterial({color: 0x49334e});
- const muzzle = new THREE.MeshStandardMaterial({color: 0xba849a});
- const claws = new THREE.MeshStandardMaterial({color: 0xe7d2af});
- const cat = new THREE.Group();
- boss.b.add(cat);
- runtime.block(cat, fur, 0, .83, -.28, 1.42, 1.12, 1.85);
- runtime.block(cat, fur, 0, 1.23, .79, 1.52, 1.15, 1.03);
- runtime.block(cat, muzzle, 0, .96, 1.39, .87, .4, .27);
- runtime.block(cat, fur, 0, 1.03, 1.55, .28, .18, .16);
- for (const side of [-1, 1]) {
-  const x = side * .56;
-  const ear = new THREE.Mesh(new THREE.ConeGeometry(.32, .68, 4), fur);
-  ear.position.set(x, 1.98, .86);
-  ear.rotation.z = -side * .19;
-  cat.add(ear);
-  runtime.block(cat, claws, x * .87, .82, 1.53, .13, .29, .13);
-  for (const z of [-.88, .68]) runtime.block(cat, fur, x, .29, z, .48, .62, .55);
+ const cat = runtime.catLife.model(0, boss.b).g;
+ cat.scale.setScalar(2.15);
+ const glyph = new THREE.MeshBasicMaterial({color: 0xffae65});
+ const runeStroke = (x,y,z,width,height,depth) => runtime.block(cat,glyph,x,y,z,width,height,depth);
+ runeStroke(0,.775,.585,.014,.1,.009);
+ for(const side of [-1,1]){
+  runeStroke(side*.021,.794,.585,.014,.06,.009).rotation.z=side*.65;
+  const x=side*.192;
+  runeStroke(x,.41,-.09,.009,.18,.015);
+  runeStroke(x,.46,-.05,.009,.102,.015).rotation.x=.85;
+  runeStroke(x,.36,-.05,.009,.102,.015).rotation.x=-.85;
+  runeStroke(x,.41,.095,.009,.075,.015).rotation.x=.72;
  }
- const tail = runtime.block(cat, fur, 0, 1.03, -1.42, .24, .26, .9);
- tail.rotation.x = .55;
  boss.g.scale.setScalar(3.2);
 }
 
