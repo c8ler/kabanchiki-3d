@@ -1,9 +1,13 @@
 import {inFreeVillage} from './free-play.js?v=249';
 import {CatLife} from "../cat-life.js?v=222";
 import { candidateBoxes, placementHeight, placementProblem } from "../craft-placement.js?v=222";
-import { PROP_FOOTPRINTS } from "../craft-world.js?v=246";
+import { PROP_FOOTPRINTS } from "../craft-world.js?v=252";
 import { RECIPES, craftResult } from "../crafting-rules.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";
+
+const CRAFT_LIMIT=48;
+const smallCreatures=new Set(['worm','snail']);
+const construction=new Set(['house','wall','floor','roof','block']);
 
 // Owns 18 bindings. See docs/architecture.md for startup order.
 export function createModule(runtime){
@@ -106,10 +110,10 @@ function craftPlacementTarget(fresh=false){
  y=placementHeight(x,z,feet,ground,geometry.surfaces);
  item.g.position.set(x,y,z);item.g.rotation.y=craftRotation;
  const boxes=candidateBoxes(item);
- let reason=runtime.craftWorld.items.length>=48?'На карте уже 48 созданных предметов':placementProblem(boxes,{...geometry,wet:(px,pz)=>runtime.lakeDepthAt(px,pz)>.08,ground:runtime.terrainHeightAt});
+ let reason=placementProblem(boxes,{...geometry,wet:(px,pz)=>runtime.lakeDepthAt(px,pz)>.08,ground:runtime.terrainHeightAt});
  // Do not reach through the house shell to furnish the room from outside.
  if(!reason&&!runtime.clearWallLine(new THREE.Vector3(runtime.boy.position.x,feet+1.4,runtime.boy.position.z),new THREE.Vector3(x,Math.max(feet+1.4,y+.2),z)))reason='Мешает стена: подойди к месту размещения';
- return {kind,x,y,z,rotation:craftRotation,valid:!reason,reason};
+ return {kind,x,y,z,rotation:craftRotation,living:item.living,valid:!reason,reason};
 }
 
 function updateCraftPreview(){
@@ -145,10 +149,29 @@ function placeCraftItem(){
  if(!runtime.craftUnlocked||!runtime.started||runtime.paused||runtime.cinematicRunning||runtime.endShown)return false;
  const target=craftPlacementTarget(true);if(!target)return false;
  if(!target.valid){runtime.notice(target.reason);return false}
- const {kind,x,y,z,rotation}=target,item=runtime.craftWorld.create(kind,x,y,z,runtime.level,rotation);
+ const {kind,x,y,z,rotation,living}=target;
+ if((kind==='cat'||kind==='dog')&&runtime.craftWorld.petCount()>2){
+  runtime.notice('Котиков и собак вместе — не больше двух.');
+  return false;
+ }
+ if(living&&!runtime.creatureRoom(1,true)){
+  runtime.notice('🐾 На карте нет свободного места для ещё одного животного.');
+  return false;
+ }
+ const item=runtime.craftWorld.create(kind,x,y,z,runtime.level,rotation);
  if(!item){runtime.notice('🐾 Лимит: 16 существ на карте; котиков и собак вместе — не больше двух.');return false}if(item.living)item.g.userData.craftedCreature=true;
  runtime.craftWorld.stock[kind]--;runtime.worldEpoch++;runtime.wallCacheEpoch=-1;
- runtime.tagStormTargetsForCurrentLocation();runtime.notice('Готово: '+RECIPES[kind].name);syncCraftPlacement();updateCraftPreview();return true;
+ const old=runtime.craftWorld.items.filter(q=>q!==item&&q.level===runtime.level&&!q.villageFixture);
+ const replaced=[];
+ while(old.length>=CRAFT_LIMIT){
+  const discarded=old.find(q=>smallCreatures.has(q.kind))||old.find(q=>!q.living&&!construction.has(q.kind))||old.find(q=>q.living)||old[0];
+  runtime.craftWorld.remove(discarded);
+  old.splice(old.indexOf(discarded),1);
+  replaced.push(RECIPES[discarded.kind]?.name||discarded.kind);
+ }
+ runtime.tagStormTargetsForCurrentLocation();
+ runtime.notice('Готово: '+RECIPES[kind].name+(replaced.length?' · Убрано: '+replaced.join(', '):''));
+ syncCraftPlacement();updateCraftPreview();return true;
 }
 
 function syncCraftUI(){

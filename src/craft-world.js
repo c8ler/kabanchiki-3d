@@ -17,7 +17,7 @@ export class CraftWorld{
  const legs=(w,d,h)=>{for(const a of [-1,1])for(const b of [-1,1])box(m.wood,a*w*.4,h/2,b*d*.4,.1,h,.1)};
  if(kind==='cat'||kind==='human'){const actor=this.builders[kind](design.role);if(kind==='cat')g=actor;else g.add(actor);living=true}
  else if(kind==='dog'){g=createDog(m);living=true}
- else if(kind==='worm'){for(let i=0;i<7;i++)box(m.pink,Math.sin(i)*.04,.09,(i-3)*.12,.14,.14,.14,false,false);living=true}
+ else if(kind==='worm'){g.scale.setScalar(.38);for(let i=0;i<7;i++)box(m.pink,Math.sin(i)*.04,.09,(i-3)*.12,.14,.14,.14,false,false);living=true}
  else if(kind==='snail'){box(m.gold,0,.1,0,.25,.15,.6,false,false);const shell=new T.Mesh(new T.SphereGeometry(.24,8,6),m.wood);shell.position.y=.3;g.add(shell);for(const a of [-1,1]){box(m.gold,a*.1,.27,.26,.04,.25,.04,false,false);box(m.black,a*.1,.4,.26,.06,.05,.05,false,false)}living=true}
  else if(kind==='house'){
   const style={stone:m.stone,cream:m.white,blue:m.shirt,wood:m.wood}[design.style]||m.wood;
@@ -193,7 +193,7 @@ export class CraftWorld{
     // Keep a chosen detour for a while; retrying opposite sides every frame causes shaking.
     for(const turn of [0,.65,-.65,1.3,-1.3,Math.PI]){
      const angle=base+turn,x=p.x+Math.sin(angle)*step,z=p.z+Math.cos(angle)*step,y=terrain(x,z,p.y);
-     const radius=item.kind==='snail'?.24:small?.14:.25,height=item.kind==='snail'?.56:small?.2:1.6,reach=item.kind==='worm'?.33:item.kind==='snail'?.12:0;
+     const radius=item.kind==='snail'?.24:small?.055:.25,height=item.kind==='snail'?.56:small?.08:1.6,reach=item.kind==='worm'?.125:item.kind==='snail'?.12:0;
      if(Math.abs(y-p.y)>.3||[0,-reach,reach].some(offset=>blocked(x+Math.sin(angle)*offset,z+Math.cos(angle)*offset,y,radius,height,item)))continue;
      p.set(x,y,z);item.heading=angle;
      if(turn!==0)item.detourUntil=t+2;
