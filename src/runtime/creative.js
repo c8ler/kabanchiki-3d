@@ -86,7 +86,7 @@ export function createModule(runtime){
    for(const shot of runtime.shots)removeSceneObject(runtime.scene,shot.g);runtime.shots.length=0;runtime.throwCooldown=0;runtime.endBoarForm();
    runtime.life=runtime.diffCfg().playerHP;runtime.invuln=3;runtime.py=runtime.vy=0;runtime.hasFlashlight=false;runtime.torch.intensity=0;runtime.loadLevel(code.level??6,{meteorArena:code.type==='meteorArena'});
    result.textContent=bonusArena(runtime)?'☄️ Арена кота-монстра открыта. Удар метеорита в 8:00. Нажми «Продолжить».':'Локация '+code.level+': '+runtime.levels[code.level-1]+'. Нажми «Продолжить».';
-  }else if(code.type==='craft'){craftUnlocked=true;supply();runtime.$('craftPanel').hidden=false;runtime.$('craftPanel').open=true;result.textContent='⚒ Мастерская открыта. Создай предмет и вернись в игру: T — поставить, Z — повернуть.'}
+  }else if(code.type==='craft'){craftUnlocked=true;supply();runtime.$('secretLiveCraft').click();result.textContent='⚒ Крафт открыт в игре.'}
   else if(code.type==='home'){homeUnlocked=true;supply();if(sandboxMode){runtime.craftWorld.addStock('house');result.textContent='🏠 Домик подготовлен: T — поставить.'}else{runtime.syncHomeVisual();runtime.syncHomeLocation(runtime.level);result.textContent='🏠 Стройка включена. В деревне иди к площадке «Мой домик»; B — строить.'}}
   else if(code.type==='caravan'){const made=runtime.spawnCaravan();result.textContent=made?'🛞 Караван вызван. Подъедь верхом на кабанчике и нажми E или кнопку у повозки. Повторное нажатие или × убирает караван.':'Не нашлось свободной сухой дороги или достигнут лимит 16 существ. Попробуй на открытом месте, например в деревне.';if(!made)return false}
   else if(code.type==='supplies'){supply();result.textContent='🎒 Припасы пополнены.'}
