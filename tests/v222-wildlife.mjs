@@ -30,3 +30,20 @@ test('score writes pause only while cheat mode is active',async()=>{const {creat
 test('record submission stops before any network access while cheats are active',async()=>{const {createModule}=await import('../src/runtime/cinematic-lifecycle.js'),module=createModule({cheatSession:{active:true}});const result=await module.bindings.submitGlobalResult.get()('Игрок');assert.equal(result.ok,false);assert.match(result.error,/режиме читов/)});
 
 test('disabling spider cheats removes their webs and preserves natural spiders and webs',async()=>{const {SpiderLife}=await import('../src/spider-life.js'),life=new SpiderLife(new T.Scene()),wild=life.spawn(0,0,0),cheat=life.spawn(2,0,0);wild.natural=true;const a={g:new T.Group(),natural:true},b={g:new T.Group(),natural:false};life.root.add(a.g,b.g);life.webs.push(a,b);life.biteCooldown=8;life.clearCheats();assert.deepEqual(life.spiders,[wild]);assert.equal(cheat.g.parent,null);assert.deepEqual(life.webs,[a]);assert.equal(b.g.parent,null);assert.equal(life.biteCooldown,0)});
+
+test('reserving space removes small creatures first and preserves them if there is not enough room',()=>{
+ const r=budgetFixture();
+ for(let i=0;i<14;i++){
+  const g=new T.Group();
+  r.scene.add(g);
+  r.foes.push({g});
+ }
+ const bee=r.flyingInsects.spawn('bee',0,1,0,3);
+ const worm=r.craftWorld.create('worm',0,0,0,3);
+ assert.equal(r.creatureRoom(3,true),false);
+ assert.equal(r.creatureEntries().length,16);
+ assert.equal(r.creatureRoom(1,true),true);
+ assert.equal(r.craftWorld.items.includes(worm),false);
+ assert.ok(bee);
+ assert.equal(r.flyingInsects.items.length,1);
+});
