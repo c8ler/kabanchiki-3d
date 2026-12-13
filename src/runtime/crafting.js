@@ -5,14 +5,14 @@ import { PROP_FOOTPRINTS } from "../craft-world.js?v=252";
 import { RECIPES, craftResult } from "../crafting-rules.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";
 
-const CRAFT_LIMIT=48;
+const CRAFT_LIMIT=64;
 const smallCreatures=new Set(['worm','snail']);
 const construction=new Set(['house','wall','floor','roof','block']);
 
 // Owns 18 bindings. See docs/architecture.md for startup order.
 export function createModule(runtime){
  let nextGatherTime,craftRotation,backpackModel;
- let craftedCats=null;
+ let craftedCats=null,liveCraftOpen=false,placementClosed=false;
  let craftPreview=null,placementScene=null,placementSceneKey="",placementSceneAt=-Infinity;
 
 
@@ -47,7 +47,13 @@ function gatherCraftMaterial(){if(!runtime.craftUnlocked||!runtime.started||runt
 
 function populateCraftCatalog(){const box=runtime.$('craftCatalog');for(const [kind,recipe] of Object.entries(RECIPES)){if(runtime.$('craft-'+kind))continue;const button=document.createElement('button');button.id='craft-'+kind;button.type='button';button.dataset.category=recipe.category||'equipment';button.textContent=recipe.name+' · '+[recipe.wood?recipe.wood+' ветки':'',recipe.food?recipe.food+' еда':'',recipe.wool?recipe.wool+' шерсть':''].filter(Boolean).join(' + ');box.append(button)}}
 
-function syncCraftPlacement(){const select=runtime.$('craftedChoice'),chosen=runtime.craftWorld.selected;const signature=JSON.stringify(runtime.craftWorld.stock);if(select.dataset.stock!==signature){select.replaceChildren();for(const [kind,count] of Object.entries(runtime.craftWorld.stock)){if(!count)continue;const option=document.createElement('option');option.value=kind;option.textContent=RECIPES[kind].name+' × '+count;select.append(option)}select.dataset.stock=signature}if(runtime.craftWorld.stock[chosen]>0)select.value=chosen;else runtime.craftWorld.selected=select.value||'';select.hidden=!select.options.length;const active=runtime.craftUnlocked&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown;runtime.$('placeCraftAction').hidden=runtime.$('rotateCraft').hidden=!active||!runtime.craftWorld.selected;runtime.$('rotateCraft').textContent=runtime.mobile?'↻ Повернуть':'↻ Повернуть · Z';runtime.$('placeCraftAction').textContent='Поставить: '+(RECIPES[runtime.craftWorld.selected]?.name||'')+' · T';runtime.$('gatherCraftAction').hidden=!active||!(woolAnimalNearby()||runtime.treeObjects.some(t=>t.visible&&Math.hypot(t.position.x-runtime.boy.position.x,t.position.z-runtime.boy.position.z)<3.8));}
+function currentCraftKind(){
+ if(liveCraftOpen)return runtime.$('liveCraftChoice').value;
+ const {selected,stock}=runtime.craftWorld;
+ return !placementClosed&&stock[selected]>0?selected:'';
+}
+
+function syncCraftPlacement(){const select=runtime.$('craftedChoice'),chosen=runtime.craftWorld.selected;const signature=JSON.stringify(runtime.craftWorld.stock);if(select.dataset.stock!==signature){select.replaceChildren();for(const [kind,count] of Object.entries(runtime.craftWorld.stock)){if(!count)continue;const option=document.createElement('option');option.value=kind;option.textContent=RECIPES[kind].name+' × '+count;select.append(option)}select.dataset.stock=signature}if(runtime.craftWorld.stock[chosen]>0)select.value=chosen;else runtime.craftWorld.selected=select.value||'';select.hidden=!select.options.length;const active=runtime.craftUnlocked&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown;const kind=currentCraftKind();runtime.$('placeCraftAction').hidden=runtime.$('rotateCraft').hidden=!active||!kind;runtime.$('rotateCraft').textContent=runtime.mobile?'↻ Повернуть':'↻ Повернуть · Z';runtime.$('placeCraftAction').textContent='Поставить: '+(RECIPES[kind]?.name||'')+' · T';runtime.$('gatherCraftAction').hidden=!active||!(woolAnimalNearby()||runtime.treeObjects.some(t=>t.visible&&Math.hypot(t.position.x-runtime.boy.position.x,t.position.z-runtime.boy.position.z)<3.8));}
 
 function placementGeometry(fresh=false){
  const key=runtime.worldEpoch+':'+runtime.craftWorld.epoch+':'+runtime.level,now=performance.now();
@@ -101,8 +107,8 @@ function ensureCraftPreview(kind){
 }
 
 function craftPlacementTarget(fresh=false){
- const kind=runtime.craftWorld.selected;
- if(!kind||!runtime.craftWorld.stock[kind])return null;
+ const kind=currentCraftKind();
+ if(!kind)return null;
  const item=ensureCraftPreview(kind),distance=kind==='house'?6:RECIPES[kind].category==='furniture'?1.5:3,
  x=runtime.boy.position.x+Math.sin(runtime.yaw)*distance,z=runtime.boy.position.z+Math.cos(runtime.yaw)*distance,
  geometry=placementGeometry(fresh),ground=runtime.terrainHeightAt(x,z)+runtime.familyFloorAt(x,z),
@@ -117,12 +123,15 @@ function craftPlacementTarget(fresh=false){
 }
 
 function updateCraftPreview(){
- const active=runtime.craftUnlocked&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown&&!runtime.win&&runtime.life>0&&!!runtime.craftWorld.stock[runtime.craftWorld.selected];
- runtime.$('rotateCraft').hidden=!active;
+ if(!runtime.started||!runtime.craftUnlocked)liveCraftOpen=false;
+ const gameplay=runtime.craftUnlocked&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown&&!runtime.win&&runtime.life>0;
+ runtime.$('liveCraft').hidden=!gameplay||!liveCraftOpen;
+ const kind=currentCraftKind(),active=gameplay&&!!kind;
+ runtime.$('rotateCraft').hidden=runtime.$('placeCraftAction').hidden=!active;
  if(!active){if(craftPreview)craftPreview.g.visible=false;return null}
  const target=craftPlacementTarget();
  if(craftPreview){craftPreview.g.visible=true;craftPreview.g.traverse(o=>{if(o.isMesh)o.material.color.setHex(target.valid?0x81e8ad:0xff7575)})}
- const button=runtime.$('placeCraftAction');button.title=target.reason||'T — поставить, Z — повернуть';button.dataset.valid=String(target.valid);
+ const button=runtime.$('placeCraftAction');button.textContent='Поставить: '+RECIPES[kind].name+(runtime.mobile?'':' · T');button.title=target.reason||'T — поставить, Z — повернуть';button.dataset.valid=String(target.valid);
  return target;
 }
 
@@ -160,7 +169,8 @@ function placeCraftItem(){
  }
  const item=runtime.craftWorld.create(kind,x,y,z,runtime.level,rotation);
  if(!item){runtime.notice('🐾 Лимит: 16 существ на карте; котиков и собак вместе — не больше двух.');return false}if(item.living)item.g.userData.craftedCreature=true;
- runtime.craftWorld.stock[kind]--;runtime.worldEpoch++;runtime.wallCacheEpoch=-1;
+ if(!liveCraftOpen)runtime.craftWorld.stock[kind]--;
+ runtime.worldEpoch++;runtime.wallCacheEpoch=-1;
  const old=runtime.craftWorld.items.filter(q=>q!==item&&q.level===runtime.level&&!q.villageFixture);
  const replaced=[];
  while(old.length>=CRAFT_LIMIT){
@@ -175,6 +185,7 @@ function placeCraftItem(){
 }
 
 function syncCraftUI(){
+ runtime.$('openLiveCraft').hidden=!runtime.craftUnlocked;
  runtime.$('craftPanel').hidden=!runtime.craftUnlocked;updateBackpackVisual();const stock=runtime.$('craftStock');if(!stock)return;stock.textContent='Обломки: '+runtime.adventureInventory.wood+' · Бомбочки: '+runtime.adventureInventory.bombs+' · Шерсть: '+runtime.adventureInventory.wool+' · Еда: '+runtime.food;
  for(const [kind,recipe] of Object.entries(RECIPES)){const button=runtime.$('craft-'+kind);button.disabled=kind==='bomb'&&inFreeVillage(runtime)||!craftResult(kind,{...runtime.adventureInventory,food: runtime.food})||kind==='lamp'&&runtime.hasFlashlight||kind==='aid'&&runtime.life>=runtime.diffCfg().playerHP||kind==='backpack'&&runtime.adventureInventory.backpack||kind==='wool'&&!woolAnimalNearby()}
  runtime.$('bombAction').hidden=!runtime.started||runtime.paused||runtime.cinematicRunning||runtime.endShown||runtime.adventureInventory.bombs<=0;runtime.$('dismountAction').hidden=!runtime.started||runtime.paused||runtime.cinematicRunning||runtime.endShown||!runtime.mountedFriend;
@@ -187,7 +198,7 @@ function craftAdventure(kind){
  if(kind==='lamp'&&runtime.hasFlashlight||kind==='aid'&&runtime.life>=runtime.diffCfg().playerHP||kind==='backpack'&&runtime.adventureInventory.backpack||kind==='wool'&&!woolAnimalNearby())return false;
  if((kind==='cat'||kind==='dog')&&runtime.craftWorld.petCount()>=2){runtime.$('craftResult').textContent='🐾 Можно иметь только двух читерских котиков и собак вместе.';return false}
  const next=craftResult(kind,{...runtime.adventureInventory,food: runtime.food});if(!next){runtime.$('craftResult').textContent='Не хватает припасов.';return false}
- runtime.adventureInventory.wood=next.wood;runtime.adventureInventory.bombs=next.bombs;runtime.adventureInventory.wool=next.wool||0;runtime.food=next.food;if(kind==='backpack')runtime.adventureInventory.backpack=true;else if(!['bomb','lamp','aid','wool'].includes(kind))runtime.craftWorld.addStock(kind);
+ runtime.adventureInventory.wood=next.wood;runtime.adventureInventory.bombs=next.bombs;runtime.adventureInventory.wool=next.wool||0;runtime.food=next.food;if(kind==='backpack')runtime.adventureInventory.backpack=true;else if(!['bomb','lamp','aid','wool'].includes(kind)){runtime.craftWorld.addStock(kind);placementClosed=false;}
  if(kind==='lamp')runtime.hasFlashlight=true;if(kind==='aid')runtime.life=Math.min(runtime.diffCfg().playerHP,runtime.life+2);
  runtime.$('craftResult').textContent=!['bomb','lamp','aid','wool','backpack'].includes(kind)?'Готово! В игре появится полупрозрачный предмет: зелёный — можно поставить, красный — мешает преграда. T — поставить, Z — повернуть.':kind==='wool'?'Получено 2 пучка шерсти.':kind==='backpack'?'Рюкзак готов: теперь помещается больше еды.':kind==='bomb'?'Бомбочка готова. Вернись в игру и поставь её кнопкой 💣 или G.':kind==='lamp'?'Фонарик готов.':'Здоровье восстановлено.';
  runtime.adventureHud.log('Изготовлено: '+RECIPES[kind].name);runtime.hud();syncCraftUI();return true;
@@ -221,18 +232,37 @@ function craftAdventure(kind){
 
 runtime.$('rotateCraft').onclick=()=>{
  if(!runtime.craftUnlocked||!runtime.started||runtime.paused||runtime.cinematicRunning||
-  runtime.endShown||runtime.win||runtime.life<=0||!runtime.craftWorld.stock[runtime.craftWorld.selected])return;
+  runtime.endShown||runtime.win||runtime.life<=0||!currentCraftKind())return;
  craftRotation=(craftRotation+Math.PI/2)%(Math.PI*2);
  updateCraftPreview();
 };
 
-runtime.$('craftedChoice').onchange=()=>{runtime.craftWorld.selected=runtime.$('craftedChoice').value;syncCraftPlacement()};
+runtime.$('craftedChoice').onchange=()=>{placementClosed=false;runtime.craftWorld.selected=runtime.$('craftedChoice').value;syncCraftPlacement()};
 
 runtime.$('placeCraftAction').onclick=placeCraftItem;
 
 runtime.$('gatherCraftAction').onclick=gatherCraftMaterial;
 
 populateCraftCatalog();
+const choice=runtime.$('liveCraftChoice');
+for(const [kind,recipe] of Object.entries(RECIPES)){
+ if(recipe.category==='building'||recipe.category==='furniture')choice.add(new Option(recipe.name,kind));
+}
+choice.value='block';
+choice.onchange=()=>{choice.blur();updateCraftPreview();};
+const openLiveCraft=()=>{
+ if(!runtime.craftUnlocked||!runtime.started||runtime.cinematicRunning||runtime.endShown||runtime.win)return;
+ liveCraftOpen=true;
+ runtime.setPause(false);
+ updateCraftPreview();
+ (document.exitPointerLock||document.webkitExitPointerLock)?.call(document);
+};
+runtime.$('openLiveCraft').onclick=runtime.$('secretLiveCraft').onclick=openLiveCraft;
+runtime.$('liveCraftClose').onclick=()=>{
+ liveCraftOpen=false;
+ placementClosed=true;
+ updateCraftPreview();
+};
   }
  };
 

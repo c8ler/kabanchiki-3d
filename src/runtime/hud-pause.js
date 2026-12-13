@@ -45,7 +45,20 @@ runtime.$('difficultyBack').onclick=()=>{runtime.$('difficultyScreen').style.dis
 
 runtime.$('difficultyStart').onclick=(tutorial=false)=>{try{if(!runtime.mobile)runtime.requestDesktopMouseLock();runtime.selectedDiff=Number(document.querySelector('input[name="diff3d"]:checked')?.value??2);runtime.life=runtime.diffCfg().playerHP;runtime.food=runtime.foodCapacity();runtime.friendHP=runtime.diffCfg().friendHP;runtime.$('difficultyScreen').style.display='none';runtime.resetNewRun();runtime.food=runtime.foodCapacity();runtime.applySeason();runtime.started=true;runtime.paused=false;runtime.startCampaignLevel(tutorial===true)}catch(e){window.__showGameError('Ошибка запуска игры',e.stack||String(e))}};
 
-runtime.$('camera').onclick=()=>{runtime.camMode=nextCameraView(runtime.camMode);runtime.first=runtime.camMode===9;if(runtime.first)runtime.pitch=0;runtime.$('camera').textContent=cameraViewLabel(runtime.camMode);runtime.$('cross').style.display='none';notice(cameraViewName(runtime.camMode))};
+const cameraWidget=runtime.$('liveCamera'),liveCameraNext=runtime.$('liveCameraNext');
+const changeCamera=()=>{
+ runtime.camMode=nextCameraView(runtime.camMode);
+ runtime.first=runtime.camMode===9;
+ if(runtime.first)runtime.pitch=0;
+ const label=cameraViewLabel(runtime.camMode);
+ runtime.$('camera').textContent=liveCameraNext.textContent=label;
+ runtime.$('cross').style.display='none';
+ cameraWidget.hidden=false;
+ (document.exitPointerLock||document.webkitExitPointerLock)?.call(document);
+ notice(cameraViewName(runtime.camMode));
+};
+runtime.$('camera').onclick=liveCameraNext.onclick=changeCamera;
+runtime.$('liveCameraClose').onclick=()=>{cameraWidget.hidden=true;};
 
 runtime.$('restart').onclick=()=>runtime.openDifficultyChoice('restart');
 

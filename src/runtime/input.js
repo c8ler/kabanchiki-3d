@@ -24,8 +24,10 @@ function closeDifficultyChoice(){
  difficultyAction='start';
 }
 
+function liveControlsOpen(){return !runtime.$('liveCamera').hidden||!runtime.$('liveCraft').hidden;}
+
 function requestDesktopMouseLock(){
- if(runtime.mobile||runtime.__autoTest)return false;
+ if(runtime.mobile||runtime.__autoTest||liveControlsOpen())return false;
  const el=runtime.renderer.domElement,request=el.requestPointerLock||el.webkitRequestPointerLock;
  if(!request)return false;
  try{const result=request.call(el);result?.catch?.(()=>{});return true}catch{return false}
@@ -74,9 +76,9 @@ runtime.$('difficultyStart').onclick=()=>{
   closeDifficultyChoice();runtime.hud();runtime.notice(`🎮 Сложность: ${runtime.DIFF_NAMES[runtime.selectedDiff]}`);
 };
 
-document.addEventListener('pointerlockchange',()=>{if(!runtime.mobile&&runtime.started&&!runtime.cinematicRunning&&!runtime.win&&!runtime.endShown&&!document.pointerLockElement&&!runtime.paused&&!runtime.$('villageDialog').open)runtime.setPause(true)});
+document.addEventListener('pointerlockchange',()=>{if(!runtime.mobile&&runtime.started&&!runtime.cinematicRunning&&!runtime.win&&!runtime.endShown&&!document.pointerLockElement&&!runtime.paused&&!runtime.$('villageDialog').open&&!liveControlsOpen())runtime.setPause(true)});
 
-document.addEventListener('webkitpointerlockchange',()=>{if(!runtime.mobile&&runtime.started&&!runtime.cinematicRunning&&!runtime.win&&!runtime.endShown&&!document.pointerLockElement&&!document.webkitPointerLockElement&&!runtime.paused&&!runtime.$('villageDialog').open)runtime.setPause(true)});
+document.addEventListener('webkitpointerlockchange',()=>{if(!runtime.mobile&&runtime.started&&!runtime.cinematicRunning&&!runtime.win&&!runtime.endShown&&!document.pointerLockElement&&!document.webkitPointerLockElement&&!runtime.paused&&!runtime.$('villageDialog').open&&!liveControlsOpen())runtime.setPause(true)});
 
 document.addEventListener('mousemove',e=>{
  const locked=document.pointerLockElement===runtime.renderer.domElement||document.webkitPointerLockElement===runtime.renderer.domElement;
@@ -91,14 +93,15 @@ document.addEventListener('mozfullscreenchange',runtime.syncFullscreenButton);
 
 document.addEventListener('MSFullscreenChange',runtime.syncFullscreenButton);
 
-document.addEventListener('keydown',e=>{if(runtime.gameInformation.isOpen){if(e.code==='Escape')runtime.gameInformation.close();return}if(runtime.cinematicRunning||runtime.$('villageDialog').open)return;if(e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;if(e.code==='KeyU'&&!e.repeat&&!runtime.paused&&runtime.wakeFromDream(true)){e.preventDefault();return}if(e.code==='KeyX'&&!e.repeat&&useVillageFurniture(runtime,true)){e.preventDefault();return}if(e.code==='KeyE'&&!e.repeat&&useVillageFurniture(runtime)){e.preventDefault();return}if(e.code==='KeyE'&&!e.repeat&&runtime.startBedDream()){e.preventDefault();return}if(e.code==='KeyE'&&!e.repeat&&runtime.interactCaravan()){e.preventDefault();return}runtime.keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&!e.repeat){e.preventDefault();runtime.togglePause()}if(e.code==='KeyV'&&!e.repeat)runtime.$('camera').click();if(e.code==='Space'&&!e.repeat){runtime.queuePlayerJump()};if((e.code==='KeyE'||e.code==='KeyF')&&!e.repeat)runtime.feed();if((e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat&&runtime.started&&!runtime.paused&&!runtime.win&&!runtime.endShown&&!runtime.cinematicRunning&&!e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')){e.preventDefault();runtime.feed()}if(e.code==='KeyB'&&!e.repeat)runtime.interactHome();if(e.code==='KeyQ'&&!e.repeat)runtime.dismountFriendNow();if(e.code==='KeyZ'&&!e.repeat)runtime.$('rotateCraft').click();if(e.code==='KeyR'&&!e.repeat)runtime.gatherCraftMaterial();if(e.code==='KeyT'&&!e.repeat)runtime.placeCraftItem();if(e.code==='KeyG'&&!e.repeat)runtime.placeAdventureBomb();if(e.code==='KeyC'&&!e.repeat&&runtime.craftUnlocked&&runtime.started&&!runtime.cinematicRunning&&!runtime.endShown){runtime.openSecretMenu({craftOnly:true});runtime.$('craftPanel').open=true;runtime.$('craftPanel').scrollIntoView({block:'center'});}if(e.code==='KeyP'&&!e.repeat)runtime.togglePause()});
+document.addEventListener('keydown',e=>{if(runtime.gameInformation.isOpen){if(e.code==='Escape')runtime.gameInformation.close();return}if(runtime.cinematicRunning||runtime.$('villageDialog').open)return;if(e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])'))return;if(e.code==='KeyU'&&!e.repeat&&!runtime.paused&&runtime.wakeFromDream(true)){e.preventDefault();return}if(e.code==='KeyX'&&!e.repeat&&useVillageFurniture(runtime,true)){e.preventDefault();return}if(e.code==='KeyE'&&!e.repeat&&useVillageFurniture(runtime)){e.preventDefault();return}if(e.code==='KeyE'&&!e.repeat&&runtime.startBedDream()){e.preventDefault();return}if(e.code==='KeyE'&&!e.repeat&&runtime.interactCaravan()){e.preventDefault();return}runtime.keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='Escape'&&!e.repeat){e.preventDefault();runtime.togglePause()}if(e.code==='KeyV'&&!e.repeat)runtime.$('camera').click();if(e.code==='Space'&&!e.repeat){runtime.queuePlayerJump()};if((e.code==='KeyE'||e.code==='KeyF')&&!e.repeat)runtime.feed();if((e.code==='Enter'||e.code==='NumpadEnter')&&!e.repeat&&runtime.started&&!runtime.paused&&!runtime.win&&!runtime.endShown&&!runtime.cinematicRunning&&!e.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])')){e.preventDefault();runtime.feed()}if(e.code==='KeyB'&&!e.repeat)runtime.interactHome();if(e.code==='KeyQ'&&!e.repeat)runtime.dismountFriendNow();if(e.code==='KeyZ'&&!e.repeat)runtime.$('rotateCraft').click();if(e.code==='KeyR'&&!e.repeat)runtime.gatherCraftMaterial();if(e.code==='KeyT'&&!e.repeat)runtime.placeCraftItem();if(e.code==='KeyG'&&!e.repeat)runtime.placeAdventureBomb();if(e.code==='KeyC'&&!e.repeat&&runtime.craftUnlocked&&runtime.started&&!runtime.cinematicRunning&&!runtime.endShown){runtime.$('openLiveCraft').click();}if(e.code==='KeyP'&&!e.repeat)runtime.togglePause()});
 
 document.addEventListener('keyup',e=>runtime.keys[e.code]=false);
 
 runtime.renderer.domElement.addEventListener('pointerdown',e=>{e.preventDefault();if(!runtime.started)return;if(e.pointerType==='mouse'){
  const locked=document.pointerLockElement===runtime.renderer.domElement||document.webkitPointerLockElement===runtime.renderer.domElement;
+ if(e.button===0&&liveControlsOpen()&&!locked&&!runtime.paused){runtime.drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{runtime.renderer.domElement.setPointerCapture(e.pointerId)}catch{}return}
  if(e.button===0){if(locked&&!runtime.paused&&!runtime.cinematicRunning)runtime.feed();else requestDesktopMouseLock();return}
- if(e.button===2){if(locked&&!runtime.paused&&!runtime.cinematicRunning){runtime.queuePlayerJump()}else requestDesktopMouseLock();return}
+ if(e.button===2){if((locked||liveControlsOpen())&&!runtime.paused&&!runtime.cinematicRunning){runtime.queuePlayerJump()}else requestDesktopMouseLock();return}
  return
 }runtime.drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{runtime.renderer.domElement.setPointerCapture(e.pointerId)}catch(_){}});
 
