@@ -1,4 +1,5 @@
-import {villageHouses,villageHouseContains,villageTreeSites,villageTimes,villageMeals,villageOutfits,villageResidents,villagePond,villagePondRadius,villageFloorHeight,villageStoveX,villageStoveZ,villageTrailDistance,villageTrailContains} from '../village-content.js?v=245';
+import {decorateGarage,updateGarage} from './driving.js?v=254';
+import {garageSite,villageHouses,villageHouseContains,villageTreeSites,villageTimes,villageMeals,villageOutfits,villageResidents,villagePond,villagePondRadius,villageFloorHeight,villageStoveX,villageStoveZ,villageTrailDistance,villageTrailContains} from '../village-content.js?v=254';
 import {removeSceneObject} from '../scene-resources.js?v=231';
 import * as THREE from '../../vendor/three/three.module.min.js';
 
@@ -172,7 +173,7 @@ export function loadFreeVillage(runtime) {
 function buildVillage(runtime,session) {
  const place=(kind,x,z,rotation=0,height=0,design={})=>{
   if(kind==='flower'&&(villageTrailContains(x,z,.4)||villageHouseContains(x,z,.4)))return null;
-  if(kind==='villageTree'&&villageTrailContains(x,z,1.9))return null;
+  if(kind==='villageTree'&&(villageTrailContains(x,z,1.9)||villageHouseContains(x,z,.8)))return null;
   const y=runtime.terrainHeightAt(x,z)+height;
   return runtime.craftWorld.create(kind,x,y,z,VILLAGE_LEVEL,rotation,false,true,design);
  };
@@ -185,6 +186,16 @@ function buildVillage(runtime,session) {
    const p=position(dx,dz);
    return runtime.craftWorld.create(kind,p.x,p.y+floor,p.z,VILLAGE_LEVEL,angle+rot,false,true);
   };
+  if(design.corridor){
+   for(const z of [-3.6,1.6])inside('standingLamp',1.8,z);
+   inside('bed',-3.85,-3.65);
+   inside('wardrobe',-4.82,-2.0,Math.PI/2);
+   inside('table',3.65,2.8);
+   inside('chair',3.55,3.98,Math.PI);
+   inside('fridge',4.3,-4.55);
+   inside('bed',-3.9,3.4);
+   continue;
+  }
   if(i%2===0&&floors<3)inside('bed',-.98,-.84);
   else if(floors<3){
    inside('table',-1.10,-.97);
@@ -234,7 +245,9 @@ function buildVillage(runtime,session) {
   const a=i*Math.PI/8,x=Math.cos(a)*villagePond.rx,z=villagePond.z+Math.sin(a)*villagePond.rz;
   place('reed',x,z,a);
  }
+ const garage=place('house',garageSite.x,garageSite.z,0,0,garageSite);
  buildVillageLandscape(runtime,session);
+ decorateGarage(session.landscape,garage.g.position);
 }
 
 function buildVillageFence(runtime){
@@ -307,7 +320,7 @@ function buildVillageTrailGeometry(runtime){
   const a=position.getZ(j*row+i),b=position.getZ((j+1)*row+i),c=position.getZ((j+1)*row+i+1),d=position.getZ(j*row+i+1);
   return fx+fz<=1?a+(d-a)*fx+(b-a)*fz:c+(b-c)*(1-fx)+(d-c)*(1-fz);
  };
- const step=.25,span=57,cells=span/step,grid=[],vertices=[];
+ const step=.25,span=86,cells=span/step,grid=[],vertices=[];
  for(let j=0;j<=cells;j++)for(let i=0;i<=cells;i++){
   const x=-span/2+i*step,z=-span/2+j*step;
   grid.push({x,z,d:villageTrailDistance(x,z)});
@@ -698,6 +711,7 @@ export function updateVillageFurniture(runtime,dt) {
 }
 
 export function updateVillageActions(runtime) {
+ updateGarage(runtime,inFreeVillage(runtime));
  const active=inFreeVillage(runtime)&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown&&!runtime.win&&!runtime.$('villageDialog').open;
  const clock=runtime.$('villageHudClock'),session=active?freePlay(runtime):null;
  clock.hidden=!active;
