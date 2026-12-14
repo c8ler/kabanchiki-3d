@@ -1,4 +1,4 @@
-import {villageFloorHeight,villageStoveX,villageStoveZ} from './village-content.js?v=245';
+import {villageFloorHeight,villageStoveX,villageStoveZ} from './village-content.js?v=254';
 import {PetRivalry} from './pet-rivalry.js?v=222';
 import {createDog,DogCompanion} from './companion-dog.js?v=241';
 import * as T from '../vendor/three/three.module.min.js';
@@ -66,13 +66,15 @@ export class CraftWorld{
     const rail=box(m.wood,openingEdge-.055,floorY+.38,0,.11,.73,2.32,true,false);
     rail.userData.solidInterior=villageFixture;
    }
-   const pierWidth=width/2-1;
+   const halfDoor=design.garage?width/2-.26:1;
+   const pierWidth=width/2-halfDoor;
    for(const direction of [-1,1]){
-    pier(direction*(1+pierWidth/2),height,pierWidth);
+    if(design.garage)box(style,direction*(halfDoor+pierWidth/2),1.4,front,pierWidth,2.6,.2);
+    else pier(direction*(halfDoor+pierWidth/2),height,pierWidth);
     box(style,direction*side,height+1.4,0,.2,2.6,depth-(villageFixture?.4:.2));
    }
    box(style,0,height+1.4,-front,width,2.6,.2);
-   if(floor===0)box(style,0,2.58,front,2,.25,.20);
+   if(floor===0)box(style,0,2.58,front,halfDoor*2,.25,.20);
    else box(style,0,height+1.4,front,2,2.6,.2);
    if(floor+1<floors){
     const bottom=villageFloorHeight(floor),top=villageFloorHeight(floor+1),count=12;
@@ -113,10 +115,22 @@ export class CraftWorld{
     box(m.stone,x,top,villageStoveZ,.72,.15,.72,false,false);
    }
   }
+  if(design.corridor){
+   for(const direction of [-1,1]){
+    for(const [z,length] of [[-4.2,2.05],[-.2,2.1],[4.0,2.55]]){
+     box(style,direction*1.35,1.42,z,.14,2.52,length,true,false);
+    }
+    box(style,direction*1.35,2.48,0,.14,.42,depth-.5,true,false);
+   }
+  }
+  if(design.garage){
+   for(const [x,width,length] of [[-2.85,1.75,3.55],[0,2.05,4.7],[2.85,1.85,3.9]])box(style,x,.76,0,width,1.2,length,true,false).visible=false;
+  }else{
   const hinge=new T.Group();hinge.position.set(-1,.16,front+.12);g.add(hinge);
   const slab=new T.Mesh(new T.BoxGeometry(2,2.3,.12),m.wood);slab.position.set(1,1.15,0);hinge.add(slab);
   const knob=new T.Mesh(new T.SphereGeometry(.065,6,4),m.gold);knob.position.set(1.72,1.15,.11);hinge.add(knob);
   doorRig={hinge,slab,closed:true};
+  }
  }
  else if(kind==='flower'){for(let k=0;k<3;k++){const x=(k-1)*.18,z=k%2*.14,h=.3+k*.055;box(m.leaf,x,h/2,z,.035,h,.035,false,false);box(m.gold,x,h,z,.08,.06,.08,false,false);for(let i=0;i<4;i++){const a=i*Math.PI/2;box(m.pink,x+Math.cos(a)*.09,h,z+Math.sin(a)*.09,.12,.035,.12,false,false)}}}
  else if(kind==='block')box(m.wood,0,.5,0,1,1,1);

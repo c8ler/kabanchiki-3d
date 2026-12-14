@@ -1,3 +1,5 @@
+export const garageSite={x:33,z:23,turn:0,width:9.6,depth:5.8,style:'stone',garage:true};
+
 export const villageHouses = [
  {x:-19,z:-16,turn:1,style:'stone',upper:true,heat:true},
  {x:-7,z:-19,turn:0,style:'cream'},
@@ -9,8 +11,11 @@ export const villageHouses = [
  {x:21,z:3,turn:-1,style:'wood',upper:true,heat:true},
  {x:-18,z:16,turn:2,style:'wood'},
  {x:18,z:18,turn:2,style:'cream',heat:true},
+ {x:-34,z:17,turn:0,style:'cream',width:10.8,depth:11,corridor:true},
  {x:0,z:-19,turn:0,style:'stone',upper:true,floors:3,width:7.8,depth:6.4,heat:true}
 ];
+
+const villageBuildings=[...villageHouses,garageSite];
 
 function villageHouseHalfExtents(house){
  const width=house.width??4.8,depth=house.depth??4.8;
@@ -18,15 +23,15 @@ function villageHouseHalfExtents(house){
 }
 
 export function villageHouseContains(x,z,margin=0){
- return villageHouses.some(house=>{
+ return villageBuildings.some(house=>{
   const [halfX,halfZ]=villageHouseHalfExtents(house);
   return Math.abs(x-house.x)<=halfX+margin&&Math.abs(z-house.z)<=halfZ+margin;
  });
 }
 
 export const villageTreeSites = [
- [-29,-17],[-28,-7],[-28,9],[-27,24],[-15,25],[-12,-32],[-8,-41],[4,-42],
- [12,-34],[24,-31],[32,-13],[31,0],[31,16],[26,27],[8,27],[-7,26]
+ [-29,-17],[-28,-7],[-28,9],[-20,28],[-15,25],[-12,-32],[-8,-41],[4,-42],
+ [12,-34],[24,-31],[32,-13],[31,0],[31,16],[29,34],[8,27],[-7,26]
 ];
 
 export const villageTimes = {
@@ -91,7 +96,7 @@ export function villageElevation(x,z){
  const land=(x,z)=>2.25+1.55*Math.sin(x*.071+z*.035)+1.2*Math.sin(z*.09-x*.05)+.75*Math.cos(x*.12+z*.074);
  const base=land(x,z);
  let nearest=Infinity,pad=base;
- for(const house of villageHouses){
+ for(const house of villageBuildings){
   const [halfX,halfZ]=villageHouseHalfExtents(house);
   const distance=Math.hypot(Math.max(0,Math.abs(x-house.x)-halfX-.55),Math.max(0,Math.abs(z-house.z)-halfZ-.55));
   if(distance>=nearest)continue;
@@ -102,6 +107,8 @@ export function villageElevation(x,z){
 }
 
 const trailRoutes = [
+ [1.12,[[-24,23],[-28,24.5],[-32,24.4],[-34,23.5]]],
+ [1.35,[[25,23],[29,27],[33,29],[37,30],[41,30]]],
  [1.35,[[0,25],[1,19],[-.65,14],[0,9],[1.3,4],[-1,-1],[.8,-5],[0,-9],[-.4,-13]]],
  [1.1,[[-24,9],[-17,10],[-10,7.7],[0,9],[8,9.3],[15,11],[25,9]]],
  [1.1,[[-24,-9],[-17,-10],[-9,-8],[0,-9],[11,-8.5],[18,-10],[25,-9]]],
