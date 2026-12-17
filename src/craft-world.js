@@ -116,6 +116,9 @@ export class CraftWorld{
    }
   }
   if(design.corridor){
+   box(style,3.36,1.42,-1.24,3.85,2.52,.14,true,false);
+   const tile=new T.Mesh(new T.BoxGeometry(3.70,.016,4.02),m.stone);
+   tile.position.set(3.35,.166,-3.32);tile.userData.solidInterior=true;tile.userData.villageFloor=true;g.add(tile);
    for(const direction of [-1,1]){
     for(const [z,length] of [[-4.2,2.05],[-.2,2.1],[4.0,2.55]]){
      box(style,direction*1.35,1.42,z,.14,2.52,length,true,false);
@@ -138,6 +141,39 @@ export class CraftWorld{
  else if(kind==='floor')box(m.wood,0,.08,0,3,.16,3,false);
  else if(kind==='roof'){box(m.roof,0,.14,0,3.5,.28,3.5);}
  else if(kind==='table'){box(m.wood,0,.85,0,1.8,.15,1.2);legs(1.8,1.2,.8)}
+ else if(kind==='bathroomDoor'){
+  const hinge=new T.Group();hinge.position.set(-.93,0,0);g.add(hinge);
+  const slab=new T.Mesh(new T.BoxGeometry(1.86,2.09,.09),m.wood);
+  slab.position.set(.93,1.045,0);hinge.add(slab);
+  for(const side of [-1,1]){
+   const knob=new T.Mesh(new T.SphereGeometry(.064,8,5),m.gold);
+   knob.position.set(1.62,1.02,side*.075);hinge.add(knob);
+  }
+  doorRig={hinge,slab,closed:true};
+ }
+ else if(kind==='bath'){
+  box(m.white,0,.21,0,1.05,.42,2.1);
+  for(const x of [-.47,.47])box(m.white,x,.51,0,.13,.24,2.1);
+  for(const z of [-.985,.985])box(m.white,0,.51,z,.83,.24,.13);
+  box(m.stone,0,.70,-.95,.1,.18,.10,false,false);
+  box(m.stone,0,.78,-.85,.1,.06,.23,false,false);
+  box(m.shirt,0,.465,0,.79,.018,1.8,false,false).visible=false;
+ }
+ else if(kind==='toilet'){
+  box(m.white,0,.20,.05,.46,.4,.55);
+  box(m.white,0,.40,.13,.64,.16,.69);
+  box(m.stone,0,.484,.13,.37,.015,.42,false,false);
+  box(m.white,0,.61,-.31,.63,.69,.34);
+  box(m.stone,.24,.88,-.11,.08,.045,.08,false,false);
+ }
+ else if(kind==='bathSink'){
+  box(m.white,0,.34,-.06,.38,.68,.37);
+  box(m.white,0,.72,0,.78,.18,.62);
+  box(m.stone,0,.814,.025,.51,.02,.38,false,false);
+  box(m.stone,0,.92,-.20,.08,.22,.08,false,false);
+  box(m.stone,0,1.015,-.14,.08,.055,.21,false,false);
+  box(m.shirt,0,.91,-.045,.027,.16,.027,false,false).visible=false;
+ }
  else if(kind==='chair'){box(m.wood,0,.45,0,.7,.12,.7);box(m.wood,0,.85,-.3,.7,.75,.12);legs(.7,.7,.4)}
  else if(kind==='bed'){box(m.wood,0,.28,0,1.6,.4,2.2);box(m.white,0,.55,0,1.5,.2,2.1);box(m.white,0,.72,-.65,1.2,.16,.5)}
  else if(kind==='wardrobe'){
@@ -187,7 +223,7 @@ export class CraftWorld{
  update(dt,now,level,terrain,blocked,player,companion=null){
   this.preparePetPlay(dt,now,level,terrain,blocked,player);
   for(const item of this.items){
-   if(item.doorRig&&item.level===level&&item.g.visible&&player){const p=item.g.worldToLocal(new T.Vector3(player.x,player.y||0,player.z)),near=Math.abs(p.x)<2.3&&p.z>-.5&&p.z<5,inside=Math.abs(p.x)<2.25&&Math.abs(p.z)<2.25,buddy=companion?item.g.worldToLocal(new T.Vector3(companion.x,companion.y||0,companion.z)):null,buddyNear=buddy&&Math.abs(buddy.x)<2.3&&buddy.z>-2.25&&buddy.z<5,closed=!(near||inside||buddyNear);if(item.doorRig.closed!==closed){item.doorRig.closed=closed;item.doorRig.hinge.rotation.y=closed?0:-Math.PI*.48;item.g.updateWorldMatrix(true,true);item.doorRig.box.setFromObject(item.doorRig.slab);this.epoch++}}
+   if(item.kind==='house'&&item.doorRig&&item.level===level&&item.g.visible&&player){const p=item.g.worldToLocal(new T.Vector3(player.x,player.y||0,player.z)),near=Math.abs(p.x)<2.3&&p.z>(item.design.corridor?item.design.depth/2-2.3:-.5)&&p.z<(item.design.corridor?item.design.depth/2+2.5:5),inside=Math.abs(p.x)<(item.design.width??4.8)/2-.14&&Math.abs(p.z)<(item.design.depth??4.8)/2-.14,buddy=companion?item.g.worldToLocal(new T.Vector3(companion.x,companion.y||0,companion.z)):null,buddyNear=buddy&&Math.abs(buddy.x)<2.3&&buddy.z>-2.25&&buddy.z<5,closed=!(near||inside||buddyNear);if(item.doorRig.closed!==closed){item.doorRig.closed=closed;item.doorRig.hinge.rotation.y=closed?0:-Math.PI/2;item.g.updateWorldMatrix(true,true);item.doorRig.box.setFromObject(item.doorRig.slab);this.epoch++}}
    if(item.level!==level||!item.g.visible||!item.living||item.airborne||item.catActor)continue;
    if(item.conversation?.panel.open){
     item.moving=false;

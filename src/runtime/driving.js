@@ -9,8 +9,11 @@ const cars={
  rally:{name:'Ралли «Ветер»',color:0x5ca556,width:1.85,length:3.9,roof:.65,speed:29,power:17,grip:1.95}
 };
 const sessions=new WeakMap();
-const TRACK_X=33,TRACK_Z=26;
-const regionName={village:'Деревня',track:'Гоночная трасса',city:'Город'};
+const courses={
+ track:{width:3.7,points:[[34,0],[34,17],[28,30],[10,32],[-4,17],[-17,28],[-34,23],[-38,8],[-23,2],[-31,-12],[-27,-29],[-8,-34],[13,-32],[34,-23]]},
+ rallyTrack:{width:3.15,points:[[31,0],[35,14],[26,24],[14,15],[7,31],[-17,35],[-34,20],[-38,1],[-24,-8],[-36,-22],[-18,-34],[-4,-23],[5,-33],[26,-31],[31,-16]]},
+};
+const regionName={village:'Деревня',track:'Асфальтовая трасса',rallyTrack:'Грунтовое ралли',city:'Город'};
 const material=color=>new THREE.MeshLambertMaterial({color});
 
 function box(parent,mat,x,y,z,w,h,d){
@@ -82,30 +85,46 @@ function makeDrivingMap(kind){
   box(scene,mat,x,h/2,z,w,h,d);
   blocks.push({x,z,w,d});
  };
- if(kind==='track'){
-  const positions=[],indices=[];
-  for(let i=0;i<=96;i++){
-   const a=i/96*Math.PI*2;
-   for(const width of [-3.6,3.6])positions.push((TRACK_X+width)*Math.cos(a),.02,(TRACK_Z+width)*Math.sin(a));
-   if(i<96){const j=i*2;indices.push(j,j+2,j+1,j+1,j+2,j+3);}
-   if(i<96){
-    const kerb=box(scene,i%2?line:curb,36.8*Math.cos(a),.07,29.8*Math.sin(a),1.25,.12,.36);
-    kerb.rotation.y=-Math.atan2(TRACK_Z*Math.cos(a),-TRACK_X*Math.sin(a));
+ const course=courses[kind];
+ let samples=null;
+ if(course){
+  const curve=new THREE.CatmullRomCurve3(course.points.map(([x,z])=>new THREE.Vector3(x,0,z)),true);
+  const count=192,positions=[],indices=[];
+  samples=curve.getSpacedPoints(count).slice(0,count);
+  const edge=material(kind==='track'?0xce493e:0xe9ae58);
+  if(kind==='rallyTrack')asphalt.color.set(0xa47b50);
+  for(let i=0;i<=count;i++){
+   const point=samples[i%count],prev=samples[(i+count-1)%count],next=samples[(i+1)%count];
+   const dx=next.x-prev.x,dz=next.z-prev.z,length=Math.hypot(dx,dz);
+   const nx=dz/length,nz=-dx/length;
+   for(const side of [-1,1])positions.push(point.x+nx*course.width*side,.025,point.z+nz*course.width*side);
+   if(i===count)continue;
+   const j=i*2;indices.push(j,j+2,j+1,j+1,j+2,j+3);
+   if(i%2===0){
+    for(const side of [-1,1]){
+     const kerb=box(scene,i%4?edge:line,point.x+nx*course.width*side,.067,point.z+nz*course.width*side,.25,.10,1.5);
+     kerb.rotation.y=Math.atan2(dx,dz);
+    }
    }
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
   geo.setIndex(indices);geo.computeVertexNormals();
   asphalt.side=THREE.DoubleSide;scene.add(new THREE.Mesh(geo,asphalt));
-  for(let i=0;i<8;i++)box(scene,i%2?line:curb,29.5+i,.052,0,.95,.05,.62);
-  for(let i=0;i<5;i++)obstacle(curb,-12+i*4,-5,2.5,2,1.35+i*.2);
+  const first=samples[0],next=samples[1];
+  const heading=Math.atan2(next.x-first.x,next.z-first.z);
+  const nx=Math.cos(heading),nz=-Math.sin(heading);
   const gantry=material(0x454954);
-  for(const x of [28,38])obstacle(gantry,x,0,.4,.6,3.8);
-  box(scene,gantry,33,3.8,0,10.4,.46,.54);
-  for(let i=0;i<12;i++){
-   box(scene,i%2?line:asphalt,28.5+i*.82,3.81,-.29,.82,.22,.025);
+  for(const side of [-1,1])obstacle(gantry,first.x+nx*(course.width+.85)*side,first.z+nz*(course.width+.85)*side,.4,.4,3.8);
+  const beam=box(scene,gantry,first.x,3.8,first.z,2*course.width+1.8,.46,.54);
+  beam.rotation.y=heading;
+  for(let i=0;i<10;i++){
+   const offset=((i+.5)/10-.5)*course.width*2;
+   const stripe=box(scene,i%2?line:curb,first.x+offset*nx,.056,first.z+offset*nz,course.width*.20,.05,.65);
+   stripe.rotation.y=heading;
   }
-  for(let i=0;i<4;i++)box(scene,curb,-12,1+i*.36,9+i*.6,14,.32,.6);
+  if(kind==='track')for(let i=0;i<4;i++)box(scene,curb,16,1+i*.36,5+i*.6,14,.32,.6);
+  else for(const [x,z] of [[-12,8],[1,9],[14,-14],[-18,-17]])obstacle(curb,x,z,2.6,2.2,1.3);
  }else{
   const coordinates=[-40,-20,0,20,40],buildings=[0xb68b71,0x758ba3,0xc3b7a0,0x8e9b91].map(material),window=material(0xc3dce2);
   for(const coord of coordinates){
@@ -138,7 +157,7 @@ function makeDrivingMap(kind){
    }
   }
  }
- return {scene,blocks};
+ return {scene,blocks,samples,width:course?.width};
 }
 
 function changeRegion(runtime,state,region){
@@ -152,12 +171,14 @@ function changeRegion(runtime,state,region){
  state.map=region==='village'?null:makeDrivingMap(region);
  const scene=state.map?.scene??runtime.scene;
  scene.add(state.car.g);
- const x=region==='village'?garageSite.x:region==='track'?TRACK_X:0;
- const z=region==='village'?garageSite.z+7:region==='track'?-1:-43;
- state.yaw=0;state.speed=0;state.last=null;
+ const first=state.map?.samples?.[0],next=state.map?.samples?.[1];
+ const x=region==='village'?garageSite.x:first?.x??0;
+ const z=region==='village'?garageSite.z+7:first?.z??-43;
+ state.yaw=first?Math.atan2(next.x-first.x,next.z-first.z):0;
+ state.speed=0;state.last=null;
  state.car.g.position.set(x,state.map?0:runtime.terrainHeightAt(x,z),z);
- state.car.g.rotation.set(0,0,0);
- state.camera.position.set(x,5,z-8);
+ state.car.g.rotation.set(0,state.yaw,0);
+ state.camera.position.set(x-Math.sin(state.yaw)*8,5,z-Math.cos(state.yaw)*8);
  state.laps=0;state.checkpoint=0;state.lapStarted=null;state.bestLap=Infinity;
 }
 
@@ -237,8 +258,14 @@ export function renderDriving(runtime,now){
  const {g,wheels}=s.car,p=g.position,{spec,keys}=s;
  const pedal=Number(keys.has('up'))-Number(keys.has('down'));
  const steer=Number(keys.has('left'))-Number(keys.has('right'));
- const trackDistance=Math.abs(Math.hypot(p.x/TRACK_X,p.z/TRACK_Z)-1);
- const loose=s.region==='village'||s.region==='track'&&trackDistance>.13;
+ const samples=s.map?.samples;
+ let sample=0,dist2=Infinity;
+ if(samples)for(let i=0;i<samples.length;i++){
+  const point=samples[i],distance=(p.x-point.x)**2+(p.z-point.z)**2;
+  if(distance<dist2){sample=i;dist2=distance;}
+ }
+ const onCourse=samples&&dist2<s.map.width**2;
+ const loose=s.region==='village'||s.region==='rallyTrack'||samples&&!onCourse;
  const speedLimit=spec.speed*(loose?(spec===cars.pickup?.83:.66):1);
  s.speed=THREE.MathUtils.clamp(s.speed+pedal*spec.power*dt,-8,speedLimit);
  s.speed*=Math.exp(-dt*(keys.has('brake')?8:pedal?.25:1.15));
@@ -257,16 +284,19 @@ export function renderDriving(runtime,now){
   if(front)pivot.rotation.y=steer*.36;
   axle.rotation.x+=s.speed*dt/.33;
  }
- if(s.region==='track'&&trackDistance<.16){
-  const angle=(Math.atan2(p.z/TRACK_Z,p.x/TRACK_X)+Math.PI*2)%(Math.PI*2);
-  const next=(s.checkpoint+1)%4;
-  if(angle>=next*Math.PI/2&&angle<next*Math.PI/2+.28){
-   s.checkpoint=next;
-   if(next===0&&s.lapStarted!==null){s.laps++;s.bestLap=Math.min(s.bestLap,now-s.lapStarted);s.lapStarted=now;}
+ if(onCourse){
+  const sector=Math.floor(sample*8/samples.length);
+  if(sector===0&&s.lapStarted===null)s.lapStarted=now;
+  if(s.lapStarted!==null&&sector===(s.checkpoint+1)%8){
+   s.checkpoint=sector;
+   if(sector===0){
+    s.laps++;
+    s.bestLap=Math.min(s.bestLap,now-s.lapStarted);
+    s.lapStarted=now;
+   }
   }
-  if(s.lapStarted===null&&angle<.28)s.lapStarted=now;
  }
- const timing=s.region==='track'?' · Круги: '+s.laps+(Number.isFinite(s.bestLap)?' · Лучший: '+(s.bestLap/1000).toFixed(1)+' с':''):'';
+ const timing=samples?' · Круги: '+s.laps+(Number.isFinite(s.bestLap)?' · Лучший: '+(s.bestLap/1000).toFixed(1)+' с':''):'';
  const status=regionName[s.region]+' · '+Math.round(Math.abs(s.speed)*3.6)+' км/ч'+timing;
  const output=runtime.$('driveStatus');
  if(output.value!==status)output.value=status;
