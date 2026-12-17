@@ -1,7 +1,7 @@
-import {inFreeVillage} from './free-play.js?v=255';
+import {inFreeVillage} from './free-play.js?v=257';
 import {CatLife} from "../cat-life.js?v=222";
 import { candidateBoxes, placementHeight, placementProblem } from "../craft-placement.js?v=222";
-import { PROP_FOOTPRINTS } from "../craft-world.js?v=255";
+import { PROP_FOOTPRINTS } from "../craft-world.js?v=257";
 import { RECIPES, craftResult } from "../crafting-rules.js?v=222";
 import * as THREE from "../../vendor/three/three.module.min.js";
 
@@ -139,7 +139,7 @@ function nearbyMovableItem(){
  let closest=null,distance=2.1;
  for(const item of runtime.craftWorld.items){
   const category=RECIPES[item.kind]?.category;
-  if(!item.g.visible||item.level!==runtime.level||item.g.userData.craftDestructing||
+  if(!item.g.visible||item.level!==runtime.level||item.familyOccupant||item.g.userData.craftDestructing||
      (category!=='building'&&category!=='furniture')||
      (item.villageFixture&&(category!=='furniture'||item.kind==='stove')))continue;
   if(Math.hypot(item.g.position.x-p.x,item.g.position.z-p.z)>6)continue;

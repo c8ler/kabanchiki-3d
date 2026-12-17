@@ -1,4 +1,4 @@
-import {loadFreeVillage, VILLAGE_LEVEL, leaveVillage, syncFreePlayMenu} from './free-play.js?v=255';
+import {loadFreeVillage, VILLAGE_LEVEL, leaveVillage, syncFreePlayMenu} from './free-play.js?v=257';
 import {makeMeteorArena, resetBossEncounter} from './boss-encounter.js?v=245';
 import {captureSceneResources,disposeDetachedResources} from '../scene-resources.js?v=231';
 import { refreshExitLandscape } from "../exit-scenery.js?v=222";
