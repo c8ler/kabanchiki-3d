@@ -12,6 +12,7 @@ const construction=new Set(['house','wall','floor','roof','block']);
 // Owns 18 bindings. See docs/architecture.md for startup order.
 export function createModule(runtime){
  let nextGatherTime,craftRotation,backpackModel;
+ let carriedItem=null,savedRotation=0;
  let craftedCats=null,liveCraftOpen=false,placementClosed=false;
  let craftPreview=null,placementScene=null,placementSceneKey="",placementSceneAt=-Infinity;
 
@@ -48,6 +49,7 @@ function gatherCraftMaterial(){if(!runtime.craftUnlocked||!runtime.started||runt
 function populateCraftCatalog(){const box=runtime.$('craftCatalog');for(const [kind,recipe] of Object.entries(RECIPES)){if(runtime.$('craft-'+kind))continue;const button=document.createElement('button');button.id='craft-'+kind;button.type='button';button.dataset.category=recipe.category||'equipment';button.textContent=recipe.name+' · '+[recipe.wood?recipe.wood+' ветки':'',recipe.food?recipe.food+' еда':'',recipe.wool?recipe.wool+' шерсть':''].filter(Boolean).join(' + ');box.append(button)}}
 
 function currentCraftKind(){
+ if(carriedItem)return carriedItem.kind;
  if(liveCraftOpen)return runtime.$('liveCraftChoice').value;
  const {selected,stock}=runtime.craftWorld;
  return !placementClosed&&stock[selected]>0?selected:'';
@@ -122,10 +124,42 @@ function craftPlacementTarget(fresh=false){
  return {kind,x,y,z,rotation:craftRotation,living:item.living,valid:!reason,reason};
 }
 
+function finishCarrying(){
+ if(!carriedItem)return;
+ carriedItem.g.visible=carriedItem.level===runtime.level;
+ carriedItem=null;
+ craftRotation=savedRotation;
+ runtime.craftWorld.epoch++;
+ runtime.worldEpoch++;
+ runtime.wallCacheEpoch=-1;
+}
+
+function nearbyMovableItem(){
+ const p=runtime.boy.position,eyes=new THREE.Vector3(p.x,p.y+1.12,p.z);
+ let closest=null,distance=2.1;
+ for(const item of runtime.craftWorld.items){
+  const category=RECIPES[item.kind]?.category;
+  if(!item.g.visible||item.level!==runtime.level||item.g.userData.craftDestructing||
+     (category!=='building'&&category!=='furniture')||
+     (item.villageFixture&&(category!=='furniture'||item.kind==='stove')))continue;
+  if(Math.hypot(item.g.position.x-p.x,item.g.position.z-p.z)>6)continue;
+  const bounds=new THREE.Box3().setFromObject(item.g);
+  const target=bounds.clampPoint(eyes,new THREE.Vector3());
+  const reach=eyes.distanceTo(target);
+  if(reach>=distance||!runtime.clearWallLine(eyes,target,item.g))continue;
+  closest=item;
+  distance=reach;
+ }
+ return closest;
+}
+
 function updateCraftPreview(){
  if(!runtime.started||!runtime.craftUnlocked)liveCraftOpen=false;
+ if(carriedItem&&(!runtime.started||!runtime.craftUnlocked||runtime.endShown||carriedItem.level!==runtime.level||!runtime.craftWorld.items.includes(carriedItem)))finishCarrying();
  const gameplay=runtime.craftUnlocked&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown&&!runtime.win&&runtime.life>0;
- runtime.$('liveCraft').hidden=!gameplay||!liveCraftOpen;
+ runtime.$('liveCraft').hidden=!gameplay||!liveCraftOpen||!!carriedItem;
+ runtime.$('moveCraftAction').hidden=!gameplay||!!carriedItem||!runtime.$('enableMoveCraft').checked||!nearbyMovableItem();
+ runtime.$('cancelMoveCraft').hidden=!gameplay||!carriedItem;
  const kind=currentCraftKind(),active=gameplay&&!!kind;
  runtime.$('rotateCraft').hidden=runtime.$('placeCraftAction').hidden=!active;
  if(!active){if(craftPreview)craftPreview.g.visible=false;return null}
@@ -158,6 +192,21 @@ function placeCraftItem(){
  if(!runtime.craftUnlocked||!runtime.started||runtime.paused||runtime.cinematicRunning||runtime.endShown)return false;
  const target=craftPlacementTarget(true);if(!target)return false;
  if(!target.valid){runtime.notice(target.reason);return false}
+ if(carriedItem){
+  const {x,y,z,rotation}=target,moved=carriedItem;
+  const translation=new THREE.Matrix4().makeTranslation(-moved.g.position.x,-moved.g.position.y,-moved.g.position.z);
+  const transform=new THREE.Matrix4().makeRotationY(rotation-moved.g.rotation.y).multiply(translation);
+  transform.setPosition(transform.elements[12]+x,transform.elements[13]+y,transform.elements[14]+z);
+  for(const bounds of [...moved.solids,...moved.supports,...moved.stairs])bounds.applyMatrix4(transform);
+  moved.g.position.set(x,y,z);
+  moved.g.rotation.y=rotation;
+  moved.g.updateWorldMatrix(true,true);
+  Object.assign(moved.home,{x,y,z});
+  finishCarrying();
+  runtime.notice('Предмет переставлен.');
+  updateCraftPreview();
+  return true;
+ }
  const {kind,x,y,z,rotation,living}=target;
  if((kind==='cat'||kind==='dog')&&runtime.craftWorld.petCount()>2){
   runtime.notice('Котиков и собак вместе — не больше двух.');
@@ -258,6 +307,23 @@ const openLiveCraft=()=>{
  (document.exitPointerLock||document.webkitExitPointerLock)?.call(document);
 };
 runtime.$('openLiveCraft').onclick=runtime.$('secretLiveCraft').onclick=openLiveCraft;
+const moveToggle=runtime.$('enableMoveCraft');
+if(!runtime.mobile)runtime.$('moveCraftAction').textContent='Двигать · M';
+runtime.$('moveCraftAction').onclick=()=>{
+ if(runtime.paused||!moveToggle.checked||carriedItem)return;
+ const item=nearbyMovableItem();
+ if(!item)return;
+ carriedItem=item;
+ savedRotation=craftRotation;
+ craftRotation=item.g.rotation.y;
+ item.g.visible=false;
+ runtime.craftWorld.epoch++;
+ runtime.worldEpoch++;
+ runtime.wallCacheEpoch=-1;
+ updateCraftPreview();
+};
+runtime.$('cancelMoveCraft').onclick=()=>{finishCarrying();updateCraftPreview();};
+moveToggle.onchange=()=>{if(!moveToggle.checked)finishCarrying();updateCraftPreview();};
 runtime.$('liveCraftClose').onclick=()=>{
  liveCraftOpen=false;
  placementClosed=true;
