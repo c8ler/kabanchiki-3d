@@ -1,3 +1,4 @@
+import {gridPathSearch} from '../navigation.js?v=222';
 import {decorateGarage,updateGarage} from './driving.js?v=255';
 import {garageSite,villageHouses,villageHouseContains,villageTreeSites,villageTimes,villageMeals,villageOutfits,villageResidents,villagePond,villagePondRadius,villageFloorHeight,villageStoveX,villageStoveZ,villageTrailDistance,villageTrailContains} from '../village-content.js?v=254';
 import {removeSceneObject} from '../scene-resources.js?v=231';
@@ -188,7 +189,11 @@ function buildVillage(runtime,session) {
   };
   if(design.corridor){
    inside('standingLamp',1.8,1.6);
-   inside('bed',-3.85,-3.65);
+   session.familyHouse=house;
+   session.familyBeds=[
+    inside('bed',-4.13,-3.82),inside('bed',-2.31,-3.82),
+    inside('bed',-4.13,3.82,Math.PI),inside('bed',-2.31,3.82,Math.PI)
+   ];
    inside('bathroomDoor',1.35,-2.21,Math.PI/2);
    inside('bath',4.56,-3.80);
    inside('toilet',2.48,-4.65);
@@ -198,7 +203,7 @@ function buildVillage(runtime,session) {
    inside('table',3.65,2.8);
    inside('chair',3.55,3.98,Math.PI);
    inside('fridge',4.70,-.48,-Math.PI/2);
-   inside('bed',-3.9,3.4);
+
    continue;
   }
   if(i%2===0&&floors<3)inside('bed',-.98,-.84);
@@ -230,6 +235,7 @@ function buildVillage(runtime,session) {
  for (const resident of villageResidents) {
   const actor=place('human',resident.x,resident.z,0,0,{role:resident.role});
   actor.resident=resident;
+  actor.familyBed=session.familyBeds[resident.role];
  }
  for (const [x,z] of [[-2,7],[6,10]]) place('cat',x,z);
  for (const [x,z] of [[1,6],[9,9]]) place('dog',x,z);
@@ -505,7 +511,7 @@ function nearestFurniture(runtime) {
  const eyes=new THREE.Vector3(p.x,p.y+1.12,p.z);
  let best=null, nearest=2.2;
  for (const item of runtime.craftWorld.items) {
-  if(!item.g.visible)continue;
+  if(!item.g.visible||item.familySleeping||item.familyOccupant)continue;
   if(!item.resident&&!(item.kind in actionNames)&&!['fridge','stove','wardrobe','standingLamp'].includes(item.kind))continue;
   const q=item.g.position;
   const distance=Math.hypot(p.x-q.x,p.z-q.z);
@@ -548,7 +554,7 @@ function restOnFurniture(runtime,item) {
  const bathroom=['bath','toilet','bathSink'].includes(item.kind);
  const handwashing=item.kind==='bathSink';
  const legs=[0,1].map(i=>{const leg=boy.children[i];return [leg,leg.rotation.x,leg.position.clone(),leg.scale.clone()]});
- const rest={position:boy.position.clone(),rotation:boy.rotation.clone(),scale:boy.scale.clone(),py:runtime.py,legs,shins:[],sleeping,elapsed:0,bathroom:bathroom?item.kind:null};
+ const rest={position:boy.position.clone(),rotation:boy.rotation.clone(),scale:boy.scale.clone(),py:runtime.py,legs,shins:[],sleeping,bed:sleeping?item:null,elapsed:0,bathroom:bathroom?item.kind:null};
  freePlay(runtime).rest=rest;
  runtime.clearInput();
  runtime.stopFishing();
@@ -719,6 +725,71 @@ function updateVillageNight(runtime,session){
  if(monster)monster.villageNight=true;
 }
 
+function updateFamilyBedtime(runtime,session,dt){
+ const house=session.familyHouse;
+ if(!house)return;
+ const night=session.time==='night';
+ let goingThroughDoor=false;
+ for(const actor of runtime.craftWorld.items){
+  const bed=actor.familyBed;
+  if(!bed||!actor.g.visible||actor.conversation?.panel.open)continue;
+  if(actor.familySleeping&&night)continue;
+  if(actor.familySleeping){
+   actor.g.position.copy(actor.familyBedside);
+   actor.g.rotation.set(0,bed.g.rotation.y,0);
+   actor.familySleeping=false;
+   bed.familyOccupant=null;
+   actor.familyJourney={night:false};
+  }
+  if(night&&actor.familyJourney?.night!==true)actor.familyJourney={night:true};
+  if(!night&&actor.familyJourney?.night===true)actor.familyJourney={night:false};
+  const journey=actor.familyJourney;
+  if(!journey)continue;
+  goingThroughDoor=true;
+  if(house.doorRig.closed)continue;
+  const p=actor.g.position;
+  const goal=night?bed.g.localToWorld(new THREE.Vector3(0,0,1.52)):actor.home;
+  if(night&&(!bed.g.visible||!runtime.craftWorld.items.includes(bed)))continue;
+  const blocked=(x,z)=>runtime.craftWorld.blocked(x,z,runtime.terrainHeightAt(x,z)+.16,.23,1.4);
+  if(Math.hypot(p.x-goal.x,p.z-goal.z)<.47){
+   if(night&&session.rest?.bed===bed)continue;
+   actor.familyJourney=null;
+   if(night){
+    const person=actor.g.children[0]?.children[0];
+    for(const leg of person?.children.slice(0,2)||[])leg.rotation.x=0;
+    actor.familyBedside=p.clone();
+    actor.familySleeping=true;
+    bed.familyOccupant=actor;
+    actor.g.position.copy(bed.g.localToWorld(new THREE.Vector3(0,1.02,.81)));
+    actor.g.rotation.set(-Math.PI/2,bed.g.rotation.y,0,'YXZ');
+   }
+   continue;
+  }
+  if(!journey.path?.length){
+   journey.retry=(journey.retry??0)-dt;
+   if(journey.retry>0)continue;
+   journey.search??=gridPathSearch({x:p.x,z:p.z},goal,blocked,{step:.4,batchSize:92});
+   const result=journey.search.next();
+   if(!result.done)continue;
+   journey.search=null;
+   journey.path=result.value;
+   journey.retry=.6;
+  }
+  const target=journey.path[0];
+  if(!target)continue;
+  const dx=target.x-p.x,dz=target.z-p.z,distance=Math.hypot(dx,dz);
+  if(distance<.055){journey.path.shift();continue;}
+  const step=Math.min(1.65*dt,distance),x=p.x+dx*step/distance,z=p.z+dz*step/distance;
+  if(blocked(x,z)){journey.path=[];continue;}
+  p.set(x,runtime.terrainHeightAt(x,z),z);
+  actor.g.rotation.y=Math.atan2(dx,dz);
+  journey.stride=(journey.stride??0)+dt*9;
+  const person=actor.g.children[0]?.children[0];
+  for(const [i,sign] of [[0,1],[1,-1]])if(person?.children[i])person.children[i].rotation.x=Math.sin(journey.stride)*.26*sign;
+ }
+ house.familyDoorOpen=goingThroughDoor;
+}
+
 export function updateVillageFurniture(runtime,dt) {
  if(!inFreeVillage(runtime))return false;
  const session=freePlay(runtime);
@@ -732,6 +803,7 @@ export function updateVillageFurniture(runtime,dt) {
   item.stoveGlow.visible=!!item.stoveOn;
  }
  updateVillageNight(runtime,session);
+ updateFamilyBedtime(runtime,session,dt);
  if(!session.rest)return false;
  if(villageMoving(runtime)){
   leaveVillageRest(runtime);

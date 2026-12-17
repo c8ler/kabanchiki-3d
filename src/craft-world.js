@@ -223,8 +223,9 @@ export class CraftWorld{
  update(dt,now,level,terrain,blocked,player,companion=null){
   this.preparePetPlay(dt,now,level,terrain,blocked,player);
   for(const item of this.items){
-   if(item.kind==='house'&&item.doorRig&&item.level===level&&item.g.visible&&player){const p=item.g.worldToLocal(new T.Vector3(player.x,player.y||0,player.z)),near=Math.abs(p.x)<2.3&&p.z>(item.design.corridor?item.design.depth/2-2.3:-.5)&&p.z<(item.design.corridor?item.design.depth/2+2.5:5),inside=Math.abs(p.x)<(item.design.width??4.8)/2-.14&&Math.abs(p.z)<(item.design.depth??4.8)/2-.14,buddy=companion?item.g.worldToLocal(new T.Vector3(companion.x,companion.y||0,companion.z)):null,buddyNear=buddy&&Math.abs(buddy.x)<2.3&&buddy.z>-2.25&&buddy.z<5,closed=!(near||inside||buddyNear);if(item.doorRig.closed!==closed){item.doorRig.closed=closed;item.doorRig.hinge.rotation.y=closed?0:-Math.PI/2;item.g.updateWorldMatrix(true,true);item.doorRig.box.setFromObject(item.doorRig.slab);this.epoch++}}
+   if(item.kind==='house'&&item.doorRig&&item.level===level&&item.g.visible&&player){const p=item.g.worldToLocal(new T.Vector3(player.x,player.y||0,player.z)),near=Math.abs(p.x)<2.3&&p.z>(item.design.corridor?item.design.depth/2-2.3:-.5)&&p.z<(item.design.corridor?item.design.depth/2+2.5:5),inside=Math.abs(p.x)<(item.design.width??4.8)/2-.14&&Math.abs(p.z)<(item.design.depth??4.8)/2-.14,buddy=companion?item.g.worldToLocal(new T.Vector3(companion.x,companion.y||0,companion.z)):null,buddyNear=buddy&&Math.abs(buddy.x)<2.3&&buddy.z>-2.25&&buddy.z<5,closed=!(near||inside||buddyNear||item.familyDoorOpen);if(item.doorRig.closed!==closed){item.doorRig.closed=closed;item.doorRig.hinge.rotation.y=closed?0:-Math.PI/2;item.g.updateWorldMatrix(true,true);item.doorRig.box.setFromObject(item.doorRig.slab);this.epoch++}}
    if(item.level!==level||!item.g.visible||!item.living||item.airborne||item.catActor)continue;
+   if(item.familyJourney||item.familySleeping)continue;
    if(item.conversation?.panel.open){
     item.moving=false;
     const person=item.g.children[0]?.children[0];

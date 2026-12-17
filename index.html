@@ -109,8 +109,8 @@ body:has(#intro[style*="flex"],#intro[style*="grid"],#difficultyScreen[style*="g
  .statsGrid th:nth-child(6){width:11ch}
  .statsResult>span{display:none}
 }
-</style></head><body><div id="loadingScreen"><img id="loadingLogo" src="./assets/icons/apple-touch-icon.png?v=222" alt="Кабанчик"><div id="loadingTitle">Кабанчики 3D</div><div id="loadingVersion" style="font-size:12px;opacity:.72;margin-top:-2px"></div><div id="loadingTrack"><div id="loadingBar"></div></div><div id="loadingPercent">0%</div><div id="loadingHint">Загружаем лес, деревню и кабанчиков…</div></div><script>window.__KABANCHIKI_BUILD__='v256';
-const releaseBuild = 269;
+</style></head><body><div id="loadingScreen"><img id="loadingLogo" src="./assets/icons/apple-touch-icon.png?v=222" alt="Кабанчик"><div id="loadingTitle">Кабанчики 3D</div><div id="loadingVersion" style="font-size:12px;opacity:.72;margin-top:-2px"></div><div id="loadingTrack"><div id="loadingBar"></div></div><div id="loadingPercent">0%</div><div id="loadingHint">Загружаем лес, деревню и кабанчиков…</div></div><script>window.__KABANCHIKI_BUILD__='v257';
+const releaseBuild = 270;
 window.__KABANCHIKI_RELEASE__ = releaseBuild >= 333 ? '1.0' : `0.${releaseBuild * 3}`;
 document.getElementById('loadingVersion').textContent = window.__KABANCHIKI_RELEASE__;
 document.addEventListener('DOMContentLoaded', () => {
@@ -166,7 +166,7 @@ setTimeout(()=>{if(!document.querySelector('canvas')){const hint=document.getEle
  });
  window.addEventListener('appinstalled',()=>{installPrompt=null;button.hidden=true;say('Кабанчики 3D установлены. Откройте игру из Dock или списка приложений Chrome.')});
  matchMedia('(display-mode: standalone)').addEventListener('change',sync);
- if('serviceWorker'in navigator)navigator.serviceWorker.register('./service-worker.js?v=256',{scope:'./'}).catch(error=>{console.warn('Регистрация приложения:',error);});
+ if('serviceWorker'in navigator)navigator.serviceWorker.register('./service-worker.js?v=257',{scope:'./'}).catch(error=>{console.warn('Регистрация приложения:',error);});
 })();
-</script><script type="module" src="./src/game.js?v=256" onerror="window.__showGameError('Не удалось загрузить игру','Проверьте подключение к интернету и обновите страницу.')"></script></body></html>
+</script><script type="module" src="./src/game.js?v=257" onerror="window.__showGameError('Не удалось загрузить игру','Проверьте подключение к интернету и обновите страницу.')"></script></body></html>
 
