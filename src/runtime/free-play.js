@@ -1,4 +1,4 @@
-import {decorateGarage,updateGarage} from './driving.js?v=254';
+import {decorateGarage,updateGarage} from './driving.js?v=255';
 import {garageSite,villageHouses,villageHouseContains,villageTreeSites,villageTimes,villageMeals,villageOutfits,villageResidents,villagePond,villagePondRadius,villageFloorHeight,villageStoveX,villageStoveZ,villageTrailDistance,villageTrailContains} from '../village-content.js?v=254';
 import {removeSceneObject} from '../scene-resources.js?v=231';
 import * as THREE from '../../vendor/three/three.module.min.js';
@@ -10,7 +10,7 @@ const weatherStages = {clear:0,rain:2,storm:3,fog:0,snow:1};
 const villageTimeHours={dawn:6,day:12,evening:18,night:22};
 const hourSeconds=60;
 const movementKeys=['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
-const actionNames = {bed:'Лечь спать',chair:'Сесть',table:'Поесть за столом'};
+const actionNames = {bed:'Лечь спать',chair:'Сесть',table:'Поесть за столом',bath:'Принять ванну',toilet:'Сходить в туалет',bathSink:'Помыть руки',bathroomDoor:'Открыть дверь'};
 
 export function freePlay(runtime) {
  return sessions.get(runtime);
@@ -187,12 +187,17 @@ function buildVillage(runtime,session) {
    return runtime.craftWorld.create(kind,p.x,p.y+floor,p.z,VILLAGE_LEVEL,angle+rot,false,true);
   };
   if(design.corridor){
-   for(const z of [-3.6,1.6])inside('standingLamp',1.8,z);
+   inside('standingLamp',1.8,1.6);
    inside('bed',-3.85,-3.65);
+   inside('bathroomDoor',1.35,-2.21,Math.PI/2);
+   inside('bath',4.56,-3.80);
+   inside('toilet',2.48,-4.65);
+   inside('bathSink',4.75,-1.65,Math.PI);
+   inside('standingLamp',2.04,-4.83);
    inside('wardrobe',-4.82,-2.0,Math.PI/2);
    inside('table',3.65,2.8);
    inside('chair',3.55,3.98,Math.PI);
-   inside('fridge',4.3,-4.55);
+   inside('fridge',4.70,-.48,-Math.PI/2);
    inside('bed',-3.9,3.4);
    continue;
   }
@@ -505,7 +510,8 @@ function nearestFurniture(runtime) {
   const q=item.g.position;
   const distance=Math.hypot(p.x-q.x,p.z-q.z);
   if(distance>=nearest||Math.abs(p.y-q.y)>1.16)continue;
-  const front=item.g.localToWorld(new THREE.Vector3(0,1.12,item.resident?0:.72));
+  const doorSide=item.kind==='bathroomDoor'?Math.sign(item.g.worldToLocal(p.clone()).z):0;
+  const front=item.g.localToWorld(new THREE.Vector3(0,1.12,doorSide?doorSide*.24:item.resident?0:.72));
   if(!runtime.clearWallLine(eyes,front))continue;
   best=item;
   nearest=distance;
@@ -516,8 +522,9 @@ function nearestFurniture(runtime) {
 export function leaveVillageRest(runtime) {
  const session=freePlay(runtime);
  if(!session?.rest)return false;
- const {position,rotation,scale,py,legs,shins}=session.rest;
+ const {position,rotation,scale,py,legs,shins,water:sessionRestWater}=session.rest;
  session.rest=null;
+ if(sessionRestWater)sessionRestWater.visible=false;
  runtime.boy.position.copy(position);
  runtime.boy.rotation.copy(rotation);
  runtime.boy.scale.copy(scale);
@@ -538,12 +545,24 @@ function restOnFurniture(runtime,item) {
   return true;
  }
  const boy=runtime.boy,sleeping=item.kind==='bed';
+ const bathroom=['bath','toilet','bathSink'].includes(item.kind);
+ const handwashing=item.kind==='bathSink';
  const legs=[0,1].map(i=>{const leg=boy.children[i];return [leg,leg.rotation.x,leg.position.clone(),leg.scale.clone()]});
- const rest={position:boy.position.clone(),rotation:boy.rotation.clone(),scale:boy.scale.clone(),py:runtime.py,legs,shins:[],sleeping,elapsed:0};
+ const rest={position:boy.position.clone(),rotation:boy.rotation.clone(),scale:boy.scale.clone(),py:runtime.py,legs,shins:[],sleeping,elapsed:0,bathroom:bathroom?item.kind:null};
  freePlay(runtime).rest=rest;
  runtime.clearInput();
- const seatHeight=.525-.8*boy.scale.y;
- const pose=item.g.localToWorld(new THREE.Vector3(0,sleeping?.96:seatHeight,sleeping?1.06:.035));
+ runtime.stopFishing();
+ if(bathroom&&item.kind!=='toilet'){
+  rest.water=item.g.children.at(-1);
+  rest.water.visible=true;
+ }
+ if(handwashing){
+  boy.rotation.y=item.g.rotation.y+Math.PI;
+  runtime.notice('Тимур моет руки.');
+  return true;
+ }
+ const seatHeight=(item.kind==='toilet'?.49:item.kind==='bath'?.61:.525)-.8*boy.scale.y;
+ const pose=item.g.localToWorld(new THREE.Vector3(0,sleeping?.96:seatHeight,sleeping?1.06:item.kind==='toilet'?.28:item.kind==='bath'?-.35:.035));
  boy.position.copy(pose);
  if(sleeping)boy.scale.multiplyScalar(.84);
  boy.rotation.set(sleeping?-Math.PI/2:0,item.g.rotation.y,0,'YXZ');
@@ -555,7 +574,7 @@ function restOnFurniture(runtime,item) {
   leg.scale.y=knee;
   rest.shins.push(runtime.block(boy,leg.material,leg.position.x,.58,knee,.34,.52,.33));
  }
- runtime.notice(sleeping?'💤 Тимур лёг спать. Движение или кнопка «Проснуться» разбудит его.':'Тимур сел. Двигайся или нажми «Встать».');
+ runtime.notice(bathroom?(item.kind==='bath'?'Тимур принимает ванну.':'Тимур сел на унитаз.'):sleeping?'💤 Тимур лёг спать. Движение или кнопка «Проснуться» разбудит его.':'Тимур сел. Двигайся или нажми «Встать».');
  return true;
 }
 
@@ -637,7 +656,25 @@ export function useVillageFurniture(runtime, secondary=false) {
   panel.addEventListener('close',()=>{if(item.conversation===conversation)item.conversation=null},{once:true});
   return showVillagePanel(runtime,name,topics.map(([question,answer])=>[question,copy=>{copy.textContent=answer}]));
  }
- if(item.kind==='chair'||item.kind==='bed')return restOnFurniture(runtime,item);
+ if(item.kind==='bathroomDoor'){
+  const door=item.doorRig;
+  const angle=door.closed?-Math.PI/2:0;
+  const previous=door.hinge.rotation.y;
+  door.hinge.rotation.y=angle;
+  item.g.updateWorldMatrix(true,true);
+  const bounds=new THREE.Box3().setFromObject(door.slab);
+  const p=runtime.boy.position;
+  if(p.x>bounds.min.x-.43&&p.x<bounds.max.x+.43&&p.z>bounds.min.z-.43&&p.z<bounds.max.z+.43){
+   door.hinge.rotation.y=previous;
+   runtime.notice('Отойди немного, чтобы освободить дверь.');
+   return true;
+  }
+  door.closed=!door.closed;
+  door.box.copy(bounds);
+  runtime.craftWorld.epoch++;
+  return true;
+ }
+ if(['chair','bed','bath','toilet','bathSink'].includes(item.kind))return restOnFurniture(runtime,item);
  if(item.kind==='table')return mealMenu(runtime,'table');
  if(item.kind==='standingLamp'){
   item.light.intensity=item.light.intensity>0?0:9;
@@ -701,6 +738,12 @@ export function updateVillageFurniture(runtime,dt) {
   return false;
  }
  session.rest.elapsed+=dt;
+ if(session.rest.bathroom&&session.rest.elapsed>=3){
+  const done={bath:'Тимур искупался.',toilet:'Готово.',bathSink:'Руки чистые.'}[session.rest.bathroom];
+  leaveVillageRest(runtime);
+  runtime.notice(done);
+  return false;
+ }
  if(session.rest.sleeping&&session.rest.elapsed>=3.5){
   leaveVillageRest(runtime);
   runtime.life=runtime.diffCfg().playerHP;
@@ -723,7 +766,8 @@ export function updateVillageActions(runtime) {
  extra.hidden=!hasSecondaryAction(item);
  if(!rest&&!item)return;
  let label;
- if(rest)label=rest.sleeping?'Проснуться':'Встать';
+ if(rest)label=rest.sleeping?'Проснуться':rest.bathroom==='bathSink'?'Закончить':'Встать';
+ else if(item.kind==='bathroomDoor')label=item.doorRig.closed?'Открыть дверь':'Закрыть дверь';
  else if(item.resident)label='Поговорить · '+item.resident.name;
  else if(item.kind==='fridge')label=item.fridge.open?'Выбрать еду':'Открыть холодильник';
  else if(item.kind==='wardrobe')label=item.wardrobe.open?'Переодеться':'Открыть шкаф';
