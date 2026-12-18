@@ -672,7 +672,7 @@ export function useVillageFurniture(runtime, secondary=false) {
   return showVillagePanel(runtime,'Пикник у озера',session.packed?[
    ['Поехать на пикник',(_,panel)=>{
     panel.close();
-    runtime.showIntroStory(()=>runtime.openDifficultyChoice('picnic'));
+    runtime.openDifficultyChoice('picnic');
    }]
   ]:[
    ['Собрать корзину',(_,panel)=>{
