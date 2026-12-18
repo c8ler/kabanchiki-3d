@@ -29,16 +29,17 @@ export function syncFreePlayMenu(runtime) {
  runtime.$('endFree').hidden = !unlocked || !runtime.win || !!freePlay(runtime);
  runtime.$('villageClimate').hidden = !inFreeVillage(runtime);
  runtime.$('restart').hidden = !!freePlay(runtime);
- runtime.$('freeTools').hidden = !freePlay(runtime);
- runtime.$('freeMaps').hidden = !freePlay(runtime);
+ const creative=!!freePlay(runtime)&&!freePlay(runtime).prologue;
+ runtime.$('freeTools').hidden = !creative;
+ runtime.$('freeMaps').hidden = !creative;
  runtime.$('leaveFree').hidden = !freePlay(runtime);
 }
 
-export function startFreePlay(runtime, viaCheat = false) {
+export function startFreePlay(runtime, viaCheat = false, prologue = false) {
  if (freePlay(runtime)) return true;
- if ((!viaCheat && !runtime.campaignProgress.completed) || runtime.cinematicRunning) return false;
+ if ((!prologue && !viaCheat && !runtime.campaignProgress.completed) || runtime.cinematicRunning) return false;
  if (runtime.dreamVisit?.active) runtime.wakeFromDream();
- sessions.set(runtime,{weather:'clear',season:'summer',time:'day',hour:12,nextHourAt:hourSeconds,hoursUntilWeather:3,watchDue:false,watchStart:null,nightCheck:20,rest:null,bombs:0,shirt:runtime.boy.children[2].material,trousers:runtime.boy.children[0].material});
+ sessions.set(runtime,{prologue,packed:false,weather:'clear',season:'summer',time:'day',hour:12,nextHourAt:hourSeconds,hoursUntilWeather:3,watchDue:false,watchStart:null,nightCheck:20,rest:null,bombs:0,shirt:runtime.boy.children[2].material,trousers:runtime.boy.children[0].material});
  runtime.resetCheatMode();
  runtime.resetNature();
  runtime.resetMonsters();
@@ -52,7 +53,7 @@ export function startFreePlay(runtime, viaCheat = false) {
  runtime.life=runtime.diffCfg().playerHP;
  runtime.score=runtime.totalTime=runtime.familyFound=0;
  runtime.statsData={fed:0,forage:0,berries:0,damage:0,family:0,minions:0,bossHits:0};
- runtime.enterCheatMode();
+ if(!prologue)runtime.enterCheatMode();
  runtime.loadLevel(VILLAGE_LEVEL);
  runtime.setPause(false);
  if(viaCheat)runtime.notice('Свободный режим открыт. Текущее прохождение истории завершено.');
@@ -158,16 +159,23 @@ export function loadFreeVillage(runtime) {
  runtime.worldEpoch++;
  runtime.wallCacheEpoch=-1;
  runtime.applySeason();
- runtime.refillCreative();
- runtime.adventureInventory.bombs=session.bombs;
- stockVillageFinds(runtime);
+ if(session.prologue){
+  runtime.craftUnlocked=runtime.homeUnlocked=false;
+  Object.assign(runtime.adventureInventory,{wood:0,wool:0,bombs:0,backpack:false});
+  runtime.food=runtime.foodCapacity();
+  runtime.invuln=999;
+ }else{
+  runtime.refillCreative();
+  runtime.adventureInventory.bombs=session.bombs;
+  stockVillageFinds(runtime);
+ }
  runtime.$('freeSeason').value=session.season;
  runtime.$('freeWeather').value=session.weather;
  runtime.$('freeTime').value=session.time;
  runtime.updateWeather(0,performance.now());
  syncFreePlayMenu(runtime);
  runtime.hud();
- runtime.notice('🏘️ Жилая деревня. Зайди в дом и нажми E рядом с мебелью.');
+ runtime.notice(session.prologue?'Погуляй по деревне. Когда захочешь на пикник, подойди к корзине у дорожки.':'🏘️ Жилая деревня. Зайди в дом и нажми E рядом с мебелью.');
  return true;
 }
 
@@ -255,6 +263,14 @@ function buildVillage(runtime,session) {
  for(let i=0;i<16;i++){
   const a=i*Math.PI/8,x=Math.cos(a)*villagePond.rx,z=villagePond.z+Math.sin(a)*villagePond.rz;
   place('reed',x,z,a);
+ }
+ if(session.prologue){
+  const picnic=place('table',2.62,16.7);
+  picnic.picnic=true;
+  runtime.block(picnic.g,runtime.mats.wood,0,1.05,0,.75,.25,.48);
+  runtime.block(picnic.g,runtime.mats.gold,-.27,1.28,0,.08,.24,.10);
+  runtime.block(picnic.g,runtime.mats.gold,.27,1.28,0,.08,.24,.10);
+  runtime.block(picnic.g,runtime.mats.gold,0,1.40,0,.62,.075,.10);
  }
  const garage=place('house',garageSite.x,garageSite.z,0,0,garageSite);
  buildVillageLandscape(runtime,session);
@@ -651,6 +667,22 @@ export function useVillageFurniture(runtime, secondary=false) {
  if(freePlay(runtime).rest)return !secondary&&leaveVillageRest(runtime);
  const item=nearestFurniture(runtime);
  if(!item||(secondary&&!hasSecondaryAction(item)))return false;
+ if(item.picnic){
+  const session=freePlay(runtime);
+  return showVillagePanel(runtime,'Пикник у озера',session.packed?[
+   ['Поехать на пикник',(_,panel)=>{
+    panel.close();
+    runtime.showIntroStory(()=>runtime.openDifficultyChoice('picnic'));
+   }]
+  ]:[
+   ['Собрать корзину',(_,panel)=>{
+    session.packed=true;
+    panel.close();
+    runtime.hud();
+    runtime.notice('Корзина готова. Подойди к столу, чтобы отправиться на пикник.');
+   }]
+  ]);
+ }
  if(item.resident){
   const {name,topics}=item.resident,p=runtime.boy.position,q=item.g.position;
   item.g.rotation.y=Math.atan2(p.x-q.x,p.z-q.z);
@@ -660,7 +692,11 @@ export function useVillageFurniture(runtime, secondary=false) {
   const panel=runtime.$('villageDialog'),conversation={panel};
   item.conversation=conversation;
   panel.addEventListener('close',()=>{if(item.conversation===conversation)item.conversation=null},{once:true});
-  return showVillagePanel(runtime,name,topics.map(([question,answer])=>[question,copy=>{copy.textContent=answer}]));
+  const choices=topics.map(([question,answer])=>[question,copy=>{copy.textContent=answer}]);
+  if(freePlay(runtime).prologue&&item.resident.role===0){
+   choices.unshift(['Когда поедем на пикник?',copy=>{copy.textContent='Как соберёшь корзину у дорожки, можем ехать. А пока можешь погулять.';}]);
+  }
+  return showVillagePanel(runtime,name,choices);
  }
  if(item.kind==='bathroomDoor'){
   const door=item.doorRig;
@@ -802,7 +838,7 @@ export function updateVillageFurniture(runtime,dt) {
   item.light.intensity=item.stoveOn?8:0;
   item.stoveGlow.visible=!!item.stoveOn;
  }
- updateVillageNight(runtime,session);
+ if(!session.prologue)updateVillageNight(runtime,session);
  updateFamilyBedtime(runtime,session,dt);
  if(!session.rest)return false;
  if(villageMoving(runtime)){
@@ -826,7 +862,7 @@ export function updateVillageFurniture(runtime,dt) {
 }
 
 export function updateVillageActions(runtime) {
- updateGarage(runtime,inFreeVillage(runtime));
+ updateGarage(runtime,inFreeVillage(runtime)&&!freePlay(runtime).prologue);
  const active=inFreeVillage(runtime)&&runtime.started&&!runtime.paused&&!runtime.cinematicRunning&&!runtime.endShown&&!runtime.win&&!runtime.$('villageDialog').open;
  const clock=runtime.$('villageHudClock'),session=active?freePlay(runtime):null;
  clock.hidden=!active;
@@ -840,6 +876,7 @@ export function updateVillageActions(runtime) {
  let label;
  if(rest)label=rest.sleeping?'Проснуться':rest.bathroom==='bathSink'?'Закончить':'Встать';
  else if(item.kind==='bathroomDoor')label=item.doorRig.closed?'Открыть дверь':'Закрыть дверь';
+ else if(item.picnic)label=freePlay(runtime).packed?'Поехать на пикник':'Собрать корзину';
  else if(item.resident)label='Поговорить · '+item.resident.name;
  else if(item.kind==='fridge')label=item.fridge.open?'Выбрать еду':'Открыть холодильник';
  else if(item.kind==='wardrobe')label=item.wardrobe.open?'Переодеться':'Открыть шкаф';

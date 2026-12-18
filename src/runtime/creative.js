@@ -1,4 +1,4 @@
-import {freePlay, startFreePlay, VILLAGE_LEVEL, syncFreePlayMenu, inFreeVillage, leaveVillage, switchFreeRainbow} from './free-play.js?v=257';
+import {freePlay, startFreePlay, VILLAGE_LEVEL, syncFreePlayMenu, inFreeVillage, leaveVillage, switchFreeRainbow} from './free-play.js?v=258';
 import {bonusArena, resetBossEncounter} from './boss-encounter.js?v=245';
 import {captureSceneResources,disposeDetachedResources,removeSceneObject} from '../scene-resources.js?v=231';
 import * as THREE from '../../vendor/three/three.module.min.js';
@@ -10,6 +10,7 @@ export function createModule(runtime){
  let secretMenuOpen=false;
  const undoState=new Map();
  function openSecretMenu({craftOnly=false,maps=false,tools=false}={}){
+  if(freePlay(runtime)?.prologue)return false;
   if(!runtime.started||runtime.cinematicRunning||runtime.endShown||runtime.win||runtime.life<=0)return false;
   if(!craftOnly&&!freePlay(runtime)&&!startFreePlay(runtime,true))return false;
   if(!craftOnly||freePlay(runtime)){
@@ -74,6 +75,7 @@ export function createModule(runtime){
  function updateCreative(dt){if(!sandboxMode)return;for(const q of sandboxVisual.userData.supplies){if(q.left>0){q.left=Math.max(0,q.left-dt);q.g.visible=q.left===0;continue}if(q.g.position.distanceTo(runtime.boy.position)>1.6)continue;if(q.kind==='food'&&runtime.food>=runtime.foodCapacity())continue;if(q.kind==='food')runtime.food=Math.min(runtime.foodCapacity(),runtime.food+q.count);else runtime.adventureInventory[q.kind==='bomb'?'bombs':q.kind]+=q.count;q.left=45;q.g.visible=false;runtime.notice(({wood:'🪵 Ветки',wool:'🧶 Шерсть',food:'🍎 Еда',bomb:'💣 Бомбочки'})[q.kind]+' +'+q.count);runtime.syncCraftUI();runtime.hud()}for(const m of sandboxVisual.userData.mushrooms){if(m.spent)continue;if(m.left===null&&Math.hypot(runtime.boy.position.x-m.x,runtime.boy.position.z-m.z)<3.6){m.left=1.8;runtime.notice('🍄 Гриб сейчас взорвётся! Отойди!')}if(m.left!==null){m.left-=dt;m.cap.scale.y=.45+Math.sin(m.left*22)*.07;if(m.left<=0){m.spent=true;for(const part of m.parts)part.visible=false;const index=runtime.treeSolidMeshes.indexOf(m.stem);if(index>=0)runtime.treeSolidMeshes.splice(index,1);const g=runtime.bombModel(runtime.scene),ring=new THREE.Mesh(new THREE.RingGeometry(1,1.1,8),runtime.blastRingMat);runtime.scene.add(ring);runtime.explodeAdventureBomb({x:m.x,y:runtime.terrainHeightAt(m.x,m.z),z:m.z,g,ring,environmental:true});runtime.worldEpoch++}}}runtime.life=runtime.diffCfg().playerHP;runtime.invuln=999;runtime.weatherGroup.visible=false;if(sandboxVisual?.userData.ring)sandboxVisual.userData.ring.rotation.z+=dt*.08}
  function applyCheat(value){
   const code=parseCheatCode(value),result=runtime.$('cheatResult');
+  if(freePlay(runtime)?.prologue)return false;
   if(!code){result.textContent='Неизвестный код.';return false}
   if(!runtime.started||runtime.endShown||runtime.win||runtime.life<=0||runtime.cinematicRunning){result.textContent='Открой читы в меню паузы во время игры.';return false}
   if((['level','sandbox','meteorArena','village'].includes(code.type))&&runtime.dreamVisit?.active){runtime.wakeFromDream();runtime.paused=true}

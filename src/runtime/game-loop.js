@@ -1,5 +1,5 @@
 import {installDriving,renderDriving} from './driving.js?v=255';
-import {updateVillageActions,applyVillageWatchPose} from './free-play.js?v=257';
+import {updateVillageActions,applyVillageWatchPose} from './free-play.js?v=258';
 import {bonusArena, frameBossRageScene, frameMeteorImpact} from './boss-encounter.js?v=245';
 import {runStartup} from '../startup-sequence.js?v=227';
 import * as THREE from "../../vendor/three/three.module.min.js";
@@ -16,7 +16,7 @@ function loop(now){fpsOverlay.hidden=fpsToggle.getAttribute('aria-pressed')!=='t
 // v124: anything large between camera and Timur fades: houses, trees, rocks and cliffs.
 // Track only last frame's roots, avoiding a full-world material reset every frame.
 runtime.updateCameraOcclusion(now);if(runtime.soundscape)runtime.soundscape.update({active:runtime.started&&!runtime.paused&&!runtime.win&&!runtime.endShown&&!document.hidden,sfx:runtime.sfxEnabled,music:runtime.musicEnabled,season:runtime.currentSeason,stage:runtime.weatherStage,water:runtime.walkingInWater(pos.x,pos.z),mounted:runtime.mountedFriend,x:pos.x,z:pos.z,grounded:runtime.mountedFriend||runtime.py<.1,dt});runtime.updateFamilyHouseReveal();if((runtime.level===6||runtime.level===8)&&runtime.moon.visible){runtime.moonHalo.lookAt(runtime.camera.position);runtime.moonDisc.rotation.y=now*.00003;}runtime.syncOpeningGuide();runtime.skyDome.position.copy(runtime.camera.position);runtime.skyUniforms.horizon.value.copy(runtime.scene.background);runtime.skyUniforms.zenith.value.set(bonusArena(runtime)?0x6dadf1:runtime.level===8?runtime.scene.background:runtime.sandboxMode?0xa8b4e2:runtime.movie?.kind==='outro'?0x617e9e:runtime.level<=4?0x709bc9:runtime.level===5?0x171d39:0x03020b);if(runtime.weatherStage>=2)runtime.skyUniforms.zenith.value.lerp(runtime.scene.background,.65);runtime.tornadoVisual.update(now/1000,runtime.tornadoState,runtime.terrainHeightAt(runtime.tornadoState.x,runtime.tornadoState.z));runtime.updateAdventureHints(now);updateVillageActions(runtime);runtime.updateFishingVisual(now);runtime.updateCraftPreview();runtime.updateCheatMode();runtime.enforceCreatureLimit(true);const renderStart=trackPerformance?performance.now():0;const restoreWatch=applyVillageWatchPose(runtime);try{runtime.renderWithLightBudget(now)}finally{restoreWatch?.()}if(trackPerformance&&runtime.level===6&&runtime.started&&!runtime.paused){performanceFrames.push({cpu:renderStart-frameStart,render:performance.now()-renderStart,calls:runtime.renderer.info.render.calls,triangles:runtime.renderer.info.render.triangles});if(performanceFrames.length>120)performanceFrames.shift()}if(!runtime.__loadFinished){runtime.__loadFinished=true;window.__gameLoaded?.();if(runtime.__autoTest||runtime.__autoParams.get('openingtest')==='1'){runtime.$('startupCredits').hidden=true;const menu=runtime.$('intro');menu.inert=false;menu.removeAttribute('aria-hidden');if(!runtime.started)menu.style.display='flex'}else runStartup({document,skip:runtime.campaignProgress.introSeen,audioEnabled:runtime.sfxEnabled,story:done=>{
- if(runtime.showIntroStory(done))runtime.renderWithLightBudget(performance.now());
+ done();
 }});}}
  return {
   bindings:{
