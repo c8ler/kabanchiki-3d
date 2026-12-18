@@ -1,4 +1,4 @@
-import {useVillageFurniture} from './free-play.js?v=258';
+import {useVillageFurniture} from './free-play.js?v=259';
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { BOSS_HITS } from "../world-surface.js?v=222";
 
@@ -65,7 +65,16 @@ runtime.$('difficultyStart').onclick=()=>{
   if(difficultyAction==='restart'){
    runtime.selectedDiff=Number(document.querySelector('input[name="diff3d"]:checked')?.value??runtime.selectedDiff);runtime.difficultyFromPause=false;difficultyAction='start';runtime.$('difficultyScreen').style.display='none';runtime.endShown=false;runtime.win=false;runtime.restartGame();return;
   }
-  if(!runtime.difficultyFromPause){const tutorial=difficultyAction==='tutorial'||difficultyAction==='picnic';difficultyAction='start';return runtime.startDifficultyRun(tutorial)}
+  if(!runtime.difficultyFromPause){
+   const picnic=difficultyAction==='picnic';
+   const firstLevel=difficultyAction==='tutorial'||picnic;
+   difficultyAction='start';
+   runtime.startDifficultyRun(firstLevel);
+   if(picnic&&runtime.level===1&&runtime.started&&!runtime.paused){
+    runtime.showIntroStory(()=>runtime.notice('👩 Мама впереди. Иди по дорожке!'));
+   }
+   return;
+  }
   const previous=runtime.diffCfg(),next=Number(document.querySelector('input[name="diff3d"]:checked')?.value??runtime.selectedDiff);
   const healthRatio=runtime.life/previous.playerHP,friendRatio=runtime.friendHP/previous.friendHP;
   runtime.selectedDiff=next;
