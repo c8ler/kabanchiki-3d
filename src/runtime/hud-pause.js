@@ -1,5 +1,5 @@
 import {nextCameraView,cameraViewLabel,cameraViewName} from '../camera-views.js?v=242';
-import {startFreePlay, leaveFreePlay, inFreeVillage, changeFreeVillageClimate, useVillageFurniture, syncFreePlayMenu} from './free-play.js?v=257';
+import {freePlay,startFreePlay, leaveFreePlay, inFreeVillage, changeFreeVillageClimate, useVillageFurniture, syncFreePlayMenu} from './free-play.js?v=258';
 import {bonusArena} from './boss-encounter.js?v=245';
 import { stormClock } from "../tornado-rules.js?v=222";
 import { briefNotice } from "../adventure-hud.js?v=222";
@@ -14,7 +14,8 @@ function notice(t){runtime.adventureHud.log(t);const m=runtime.$('message');m.te
 function hud(force=true){const now=performance.now();if(!force&&now-lastHudUpdate<150)return;lastHudUpdate=now;runtime.syncCraftUI();
  runtime.adventureHud.update({life: runtime.life,maxLife:runtime.diffCfg().playerHP,food:runtime.food+runtime.fishStock+runtime.yellowAppleStock+runtime.yellowMushroomStock,maxFood:runtime.foodCapacity(),form:runtime.catFormTime>0?'cat':runtime.boarFormTime>0?'boar':null,formPinned:runtime.cheatSession.has('form:cat')||runtime.cheatSession.has('form:boar'),seconds:Math.max(runtime.catFormTime,runtime.boarFormTime),storm:runtime.tornadoState.clock(runtime.levelTime,runtime.level)},now);
  runtime.$('stats').textContent=`${(inFreeVillage(runtime)?'🏘️ Жилая деревня':bonusArena(runtime)?'☄️ Арена кота-монстра':runtime.level===7?'✨ Секретный остров':runtime.levels[runtime.level-1])} · ${{summer:'Лето',autumn:'Осень',winter:'Зима',spring:'Весна'}[runtime.currentSeason]}\nСложность: ${runtime.DIFF_NAMES[runtime.selectedDiff]} · Семья: ${runtime.familyFound}/4 · Очки: ${runtime.score}\nПрипасы: обычные ${runtime.food}, рыба ${runtime.fishStock}, жёлтые яблоки ${runtime.yellowAppleStock}, мухоморы ${runtime.yellowMushroomStock}${runtime.friend?'\nДруг: '+runtime.friendHP+'/'+runtime.diffCfg().friendHP+' здоровья':''}${runtime.hasFlashlight?' · Фонарик есть':''}`;
- runtime.$('quest').textContent=inFreeVillage(runtime)?'Жилая деревня · мебель, погода и времена года':bonusArena(runtime)?(runtime.win?'Кот-монстр побеждён!':'Победи кота-монстра до удара метеорита.'):runtime.win?'Семья снова вместе!':runtime.questState();runtime.$('journalQuest').textContent=runtime.$('quest').textContent;
+ const prologue=freePlay(runtime)?.prologue;
+ runtime.$('quest').textContent=prologue?(freePlay(runtime).packed?'Пикник · вернись к корзине, чтобы выехать':'Пикник · собери корзину на столе у дорожки'):inFreeVillage(runtime)?'Жилая деревня · мебель, погода и времена года':bonusArena(runtime)?(runtime.win?'Кот-монстр побеждён!':'Победи кота-монстра до удара метеорита.'):runtime.win?'Семья снова вместе!':runtime.questState();runtime.$('journalQuest').textContent=runtime.$('quest').textContent;
 }
 
 function setPause(on){if(!on)runtime.closeSecretMenu(false);if(!runtime.started)return;const wasPaused=runtime.paused;runtime.paused=on;if(on&&!wasPaused)runtime.pauseNavigation.reset();if(on)runtime.$('pauseMenu').firstElementChild.scrollTop=0;if(on){runtime.$('homeAction').hidden=true;runtime.$('craftResult').textContent='';}runtime.syncCraftUI();if(on)runtime.stopMusic();else runtime.startMusic();runtime.$('pauseMenu').style.display=on?'grid':'none';if(on&&!wasPaused)runtime.$('resume').focus({preventScroll:true});runtime.$('pauseBtn').textContent=on?'▶':'☰';if(on&&!runtime.mobile){try{(document.exitPointerLock||document.webkitExitPointerLock)?.call(document)}catch{}}}
@@ -39,6 +40,7 @@ runtime.$('villageUse').onclick=()=>useVillageFurniture(runtime);
 runtime.$('villageExtra').onclick=()=>useVillageFurniture(runtime,true);
 runtime.$('leaveFree').onclick=()=>leaveFreePlay(runtime);
 syncFreePlayMenu(runtime);
+runtime.$('startVillageStory').onclick=()=>startFreePlay(runtime,false,true);
 runtime.$('start').onclick=()=>{if(!runtime.campaignProgress.introSeen)runtime.showIntroStory(()=>runtime.openDifficultyChoice('start'));else runtime.openDifficultyChoice('start')};
 
 runtime.$('difficultyBack').onclick=()=>{runtime.$('difficultyScreen').style.display='none';runtime.$('intro').style.display='grid'};

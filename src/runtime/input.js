@@ -1,4 +1,4 @@
-import {useVillageFurniture} from './free-play.js?v=257';
+import {useVillageFurniture} from './free-play.js?v=258';
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { BOSS_HITS } from "../world-surface.js?v=222";
 
@@ -9,7 +9,7 @@ export function createModule(runtime){
 let difficultyAction='start';
 function openDifficultyChoice(action='start'){
  difficultyAction=action;runtime.difficultyFromPause=action==='restart'||action==='adjust';
- if(runtime.difficultyFromPause)runtime.setPause(true);
+ if(runtime.difficultyFromPause||action==='picnic')runtime.setPause(true);
  document.querySelector('input[name="diff3d"][value="'+runtime.selectedDiff+'"]').checked=true;
  runtime.$('intro').style.display='none';runtime.$('pauseMenu').style.display='none';runtime.$('difficultyScreen').style.display='grid';
  runtime.$('difficultyContext').textContent=action==='restart'?'Начнётся новое приключение. Текущий прогресс будет сброшен только после нажатия «Начать заново».':action==='adjust'?'Измени сложность и продолжай текущую игру.':action==='tutorial'?'Выбери сложность обучающей миссии.':'Выбери сложность нового приключения.';
@@ -19,7 +19,8 @@ function openDifficultyChoice(action='start'){
 function closeDifficultyChoice(){
  runtime.$('difficultyScreen').style.display='none';
  runtime.$('difficultyStart').innerHTML='Отправиться в путь <span>→</span>';
- if(runtime.difficultyFromPause){runtime.difficultyFromPause=false;runtime.$('pauseMenu').style.display='grid';runtime.$(difficultyAction==='restart'?'restart':'menuDifficulty').focus({preventScroll:true})}
+ if(difficultyAction==='picnic')runtime.setPause(false);
+ else if(runtime.difficultyFromPause){runtime.difficultyFromPause=false;runtime.$('pauseMenu').style.display='grid';runtime.$(difficultyAction==='restart'?'restart':'menuDifficulty').focus({preventScroll:true})}
  else {runtime.$('intro').style.display='grid';runtime.$('start').focus({preventScroll:true})}
  difficultyAction='start';
 }
@@ -64,7 +65,7 @@ runtime.$('difficultyStart').onclick=()=>{
   if(difficultyAction==='restart'){
    runtime.selectedDiff=Number(document.querySelector('input[name="diff3d"]:checked')?.value??runtime.selectedDiff);runtime.difficultyFromPause=false;difficultyAction='start';runtime.$('difficultyScreen').style.display='none';runtime.endShown=false;runtime.win=false;runtime.restartGame();return;
   }
-  if(!runtime.difficultyFromPause){const tutorial=difficultyAction==='tutorial';difficultyAction='start';return runtime.startDifficultyRun(tutorial)}
+  if(!runtime.difficultyFromPause){const tutorial=difficultyAction==='tutorial'||difficultyAction==='picnic';difficultyAction='start';return runtime.startDifficultyRun(tutorial)}
   const previous=runtime.diffCfg(),next=Number(document.querySelector('input[name="diff3d"]:checked')?.value??runtime.selectedDiff);
   const healthRatio=runtime.life/previous.playerHP,friendRatio=runtime.friendHP/previous.friendHP;
   runtime.selectedDiff=next;
