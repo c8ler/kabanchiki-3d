@@ -1,5 +1,5 @@
-import {installDriving,renderDriving} from './driving.js?v=255';
-import {updateVillageActions,applyVillageWatchPose} from './free-play.js?v=259';
+import {installDriving,renderDriving} from './driving.js?v=260';
+import {updateVillageActions,applyVillageWatchPose} from './free-play.js?v=260';
 import {bonusArena, frameBossRageScene, frameMeteorImpact} from './boss-encounter.js?v=245';
 import {runStartup} from '../startup-sequence.js?v=227';
 import * as THREE from "../../vendor/three/three.module.min.js";

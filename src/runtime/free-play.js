@@ -1,5 +1,5 @@
 import {gridPathSearch} from '../navigation.js?v=222';
-import {decorateGarage,updateGarage} from './driving.js?v=255';
+import {decorateGarage,updateGarage} from './driving.js?v=260';
 import {garageSite,villageHouses,villageHouseContains,villageTreeSites,villageTimes,villageMeals,villageOutfits,villageResidents,villagePond,villagePondRadius,villageFloorHeight,villageStoveX,villageStoveZ,villageTrailDistance,villageTrailContains} from '../village-content.js?v=254';
 import {removeSceneObject} from '../scene-resources.js?v=231';
 import * as THREE from '../../vendor/three/three.module.min.js';

@@ -1,3 +1,4 @@
+import {DrivingAudio} from '../driving-audio.js?v=260';
 import * as THREE from '../../vendor/three/three.module.min.js';
 import {removeSceneObject,removeSceneObjects} from '../scene-resources.js?v=231';
 
@@ -182,9 +183,40 @@ function changeRegion(runtime,state,region){
  state.laps=0;state.checkpoint=0;state.lapStarted=null;state.bestLap=Infinity;
 }
 
+function yieldVillageTraffic(runtime,position,heading,speed,dt){
+ const direction=Math.sign(speed),dx=Math.sin(heading)*direction,dz=Math.cos(heading)*direction;
+ const actors=[...runtime.craftWorld.items,...runtime.natureFauna.items].filter(item=>item.level===runtime.level&&item.living&&item.g.visible&&!item.familySleeping);
+ const companions=[...runtime.friends,runtime.friend].filter(item=>item?.g.visible);
+ if(Math.abs(speed)<.4)return [...actors,...companions];
+ const reach=Math.min(15,5+Math.abs(speed)*.45);
+ for(const actor of new Set([...actors,...companions])){
+  const p=actor.g.position,rx=p.x-position.x,rz=p.z-position.z;
+  if(Math.hypot(rx,rz)>reach||Math.abs(p.y-position.y)>1.6)continue;
+  const forward=rx*dx+rz*dz,side=rx*dz-rz*dx;
+  if(forward<-2.5||Math.abs(side)>3.8)continue;
+  const sign=side<0?-1:1;
+  for(const escape of [sign,-sign]){
+   const step=dt*3.6,x=p.x+dz*escape*step+dx*step*.18,z=p.z-dx*escape*step+dz*step*.18;
+   const y=runtime.terrainHeightAt(x,z);
+   if(Math.abs(x)>42||Math.abs(z)>42||runtime.craftWorld.blocked(x,z,y,.27,1.35)||
+      runtime.circleHitsTreeGeometry(x,z,.27)||runtime.rockPositions.some(([, , ,rock])=>rock?.visible&&runtime.rockFootprintHit(rock,x,z,.27,false)))continue;
+   actor.g.rotation.y=Math.atan2(x-p.x,z-p.z);
+   p.set(x,y,z);
+   const person=actor.resident&&actor.g.children[0]?.children[0];
+   if(person){
+    const stride=Math.sin(performance.now()*.017)*.42;
+    for(const [i,factor] of [[0,1],[1,-1]])if(person.children[i])person.children[i].rotation.x=stride*factor;
+   }
+   break;
+  }
+ }
+ return [...actors,...companions];
+}
+
 function stop(runtime){
  const state=sessions.get(runtime);
  if(!state)return;
+ state.audio?.stop();
  const scene=state.map?.scene??runtime.scene;
  removeSceneObject(scene,state.car.g);
  if(state.map)removeSceneObjects(scene,scene.children);
@@ -216,6 +248,7 @@ export function installDriving(runtime){
  runtime.$('garageStart').onclick=()=>{
   const spec=cars[select.value];
   const state={spec,car:makeCar(spec,select.value),camera:new THREE.PerspectiveCamera(56,1,.1,180),boyVisible:runtime.boy.visible,keys};
+  try{state.audio=new DrivingAudio(runtime)}catch{}
   keys.clear();sessions.set(runtime,state);runtime.clearInput();
   runtime.boy.visible=false;
   document.body.classList.add('driving');
@@ -223,6 +256,8 @@ export function installDriving(runtime){
   dialog.close();runtime.$('garageAction').hidden=true;runtime.$('drivingHud').hidden=false;
  };
  runtime.$('driveExit').onclick=()=>stop(runtime);
+ const horn=()=>{if(sessions.has(runtime))runtime.softEffectTone(248,.24,'triangle',.07,0,215);};
+ runtime.$('driveHorn').onclick=horn;
  for(const button of runtime.$('drivingHud').querySelectorAll('[data-region]')){
   button.onclick=()=>{const state=sessions.get(runtime);if(state&&state.region!==button.dataset.region){keys.clear();changeRegion(runtime,state,button.dataset.region);}};
  }
@@ -235,6 +270,7 @@ export function installDriving(runtime){
    return;
   }
   if(event.code==='Escape'){event.preventDefault();event.stopImmediatePropagation();stop(runtime);return;}
+  if(event.code==='KeyH'&&!event.repeat){event.preventDefault();event.stopImmediatePropagation();horn();return;}
   if(keyMap[event.code]){event.preventDefault();event.stopImmediatePropagation();keys.add(keyMap[event.code]);}
  },true);
  document.addEventListener('keyup',event=>{
@@ -273,12 +309,17 @@ export function renderDriving(runtime,now){
  const dx=Math.sin(s.yaw),dz=Math.cos(s.yaw),x=p.x+dx*s.speed*dt,z=p.z+dz*s.speed*dt;
  const y=s.map?0:runtime.terrainHeightAt(x,z);
  const extent=s.map?56:42;
+ const actors=s.map?[]:yieldVillageTraffic(runtime,p,s.yaw,s.speed,dt);
  const blocked=(xx,zz)=>s.map?s.map.blocks.some(b=>Math.abs(xx-b.x)<b.w/2+.92&&Math.abs(zz-b.z)<b.d/2+.92):
-  runtime.craftWorld.blocked(xx,zz,y,.92,1.45)||runtime.circleHitsTreeGeometry(xx,zz,.92)||runtime.rockPositions.some(([, , ,m])=>m?.visible&&runtime.rockFootprintHit(m,xx,zz,.92,false));
+  actors.some(actor=>Math.abs(actor.g.position.y-y)<1.6&&Math.hypot(actor.g.position.x-xx,actor.g.position.z-zz)<1.28)||runtime.craftWorld.blocked(xx,zz,y,.92,1.45)||runtime.circleHitsTreeGeometry(xx,zz,.92)||runtime.rockPositions.some(([, , ,m])=>m?.visible&&runtime.rockFootprintHit(m,xx,zz,.92,false));
  if(Math.abs(x)<extent&&Math.abs(z)<extent&&
    [0,-spec.length*.33,spec.length*.33].every(offset=>!blocked(x+dx*offset,z+dz*offset))){
   p.set(x,y,z);
- }else s.speed*=-.23;
+ }else{
+  s.audio?.bump(Math.abs(s.speed));
+  s.speed*=-.23;
+ }
+ s.audio?.update(s.speed,pedal,steer,loose,keys.has('brake'));
  g.rotation.y=s.yaw;
  for(const {pivot,axle,front} of wheels){
   if(front)pivot.rotation.y=steer*.36;
