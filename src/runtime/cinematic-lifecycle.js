@@ -1,4 +1,4 @@
-import {freePlay, syncFreePlayMenu} from './free-play.js?v=259';
+import {freePlay, syncFreePlayMenu} from './free-play.js?v=260';
 import {bonusArena} from './boss-encounter.js?v=245';
 import {IntroSequence,INTRO_STORY,fillControls} from '../intro-sequence.js?v=224';
 import {familyDialogue,DialogueCursor} from '../family-dialogue.js?v=226';

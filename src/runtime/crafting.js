@@ -1,4 +1,4 @@
-import {inFreeVillage} from './free-play.js?v=259';
+import {inFreeVillage} from './free-play.js?v=260';
 import {CatLife} from "../cat-life.js?v=222";
 import { candidateBoxes, placementHeight, placementProblem } from "../craft-placement.js?v=222";
 import { PROP_FOOTPRINTS } from "../craft-world.js?v=257";

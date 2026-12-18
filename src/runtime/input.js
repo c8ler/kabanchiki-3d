@@ -1,4 +1,4 @@
-import {useVillageFurniture} from './free-play.js?v=259';
+import {useVillageFurniture} from './free-play.js?v=260';
 import * as THREE from "../../vendor/three/three.module.min.js";
 import { BOSS_HITS } from "../world-surface.js?v=222";
 
